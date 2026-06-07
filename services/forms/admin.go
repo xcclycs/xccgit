@@ -133,11 +133,13 @@ type AIAPISettingForm struct {
 
 // AIPresetForm form for AI presets
 type AIPresetForm struct {
-	Name          string `binding:"Required"`
-	Description   string
-	Image         string `binding:"Required"`
-	ContainerPort int
-	EnvVars       string
+	Name            string `binding:"Required"`
+	Description     string
+	Image           string
+	ContainerPort   int
+	EnvVars         string
+	InstallCommands string
+	StartCommand    string
 }
 
 // AIInstanceForm form for creating AI instances

@@ -701,6 +701,7 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Post("/instance/git_sync", user_setting.UserAIInstanceGitSyncPost)
 			m.Post("/instance/stop", user_setting.UserAIInstanceStopPost)
 			m.Post("/instance/delete", user_setting.UserAIInstanceDeletePost)
+			m.Get("/instance/terminal", user_setting.UserAIInstanceTerminal)
 		})
 
 		m.Group("/actions", func() {

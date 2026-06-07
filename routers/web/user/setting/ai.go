@@ -148,7 +148,14 @@ func UserAIInstanceCreatePost(ctx *context.Context) {
 			instance.Image = preset.Image
 			instance.ContainerPort = preset.ContainerPort
 			instance.EnvVars = preset.EnvVars
+			instance.InstallCommands = preset.InstallCommands
+			instance.StartCommand = preset.StartCommand
 		}
+	}
+
+	// Default to ubuntu:latest if no image specified
+	if instance.Image == "" {
+		instance.Image = "ubuntu:latest"
 	}
 
 	// Start the Docker container
@@ -168,6 +175,20 @@ func UserAIInstanceCreatePost(ctx *context.Context) {
 	} else {
 		ctx.Flash.Info(ctx.Tr("settings.ai.instance_created"))
 	}
+
+	// Execute install commands if configured
+	if instance.InstallCommands != "" {
+		go func() {
+			for _, cmd := range strings.Split(instance.InstallCommands, "\n") {
+				cmd = strings.TrimSpace(cmd)
+				if cmd == "" {
+					continue
+				}
+				execInContainer(containerID, "sh", "-c", cmd)
+			}
+		}()
+	}
+
 	ctx.Redirect(setting.AppSubURL + "/user/settings/ai")
 }
 
@@ -305,6 +326,37 @@ func AllocatePort() (int, error) {
 		}
 	}
 	return 0, fmt.Errorf("no available port found")
+}
+
+// UserAIInstanceTerminal opens a terminal in the container and runs the start command
+func UserAIInstanceTerminal(ctx *context.Context) {
+	id, _ := strconv.ParseInt(ctx.FormString("id"), 10, 64)
+	instance, err := ai_model.GetAIInstanceByID(ctx, id)
+	if err != nil {
+		ctx.Flash.Error(err.Error())
+		ctx.Redirect(setting.AppSubURL + "/user/settings/ai")
+		return
+	}
+
+	if instance.UserID != ctx.Doer.ID {
+		ctx.Flash.Error("Permission denied")
+		ctx.Redirect(setting.AppSubURL + "/user/settings/ai")
+		return
+	}
+
+	if instance.ContainerID == "" || instance.Status != "running" {
+		ctx.Flash.Error("Instance is not running")
+		ctx.Redirect(setting.AppSubURL + "/user/settings/ai")
+		return
+	}
+
+	// Run the start command in the container
+	if instance.StartCommand != "" {
+		execInContainer(instance.ContainerID, "sh", "-c", instance.StartCommand)
+	}
+
+	ctx.Flash.Info(ctx.Tr("user.settings.ai.terminal_started"))
+	ctx.Redirect(setting.AppSubURL + "/user/settings/ai")
 }
 
 var _ = net.Listen

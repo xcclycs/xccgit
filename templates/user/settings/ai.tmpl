@@ -134,6 +134,9 @@
 					{{if .HostPort}}
 					<a class="ui mini button" href="http://localhost:{{.HostPort}}" target="_blank">{{ctx.Locale.Tr "settings.ai.open"}}</a>
 					{{end}}
+					{{if .StartCommand}}
+					<a class="ui mini teal button" href="{{AppSubUrl}}/user/settings/ai/instance/terminal?id={{.ID}}">{{ctx.Locale.Tr "settings.ai.instance_terminal"}}</a>
+					{{end}}
 					{{if .RepoID}}
 					<form class="inline-form" method="post" action="{{AppSubUrl}}/user/settings/ai/instance/git_sync">
 						{{$.CsrfTokenHtml}}<input type="hidden" name="id" value="{{.ID}}">

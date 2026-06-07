@@ -131,11 +131,13 @@ func AdminAIPresetPost(ctx *context.Context) {
 	form := web.GetForm(ctx).(*forms.AIPresetForm)
 
 	preset := &ai_model.AIPreset{
-		Name:          form.Name,
-		Description:   form.Description,
-		Image:         form.Image,
-		ContainerPort: form.ContainerPort,
-		EnvVars:       form.EnvVars,
+		Name:            form.Name,
+		Description:     form.Description,
+		Image:           form.Image,
+		ContainerPort:   form.ContainerPort,
+		EnvVars:         form.EnvVars,
+		InstallCommands: form.InstallCommands,
+		StartCommand:    form.StartCommand,
 	}
 
 	if err := ai_model.SaveAIPreset(ctx, preset); err != nil {
