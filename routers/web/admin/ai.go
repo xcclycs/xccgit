@@ -136,6 +136,7 @@ func AdminAIPresetPost(ctx *context.Context) {
 		Image:         form.Image,
 		ContainerPort: form.ContainerPort,
 		EnvVars:       form.EnvVars,
+		Cmd:           form.Cmd,
 	}
 
 	if err := ai_model.SaveAIPreset(ctx, preset); err != nil {

@@ -138,6 +138,7 @@ type AIPresetForm struct {
 	Image         string `binding:"Required"`
 	ContainerPort int
 	EnvVars       string
+	Cmd           string
 }
 
 // AIInstanceForm form for creating AI instances
@@ -150,4 +151,5 @@ type AIInstanceForm struct {
 	UsePreset     bool
 	PresetName    string
 	EnvVars       string
+	Cmd           string
 }

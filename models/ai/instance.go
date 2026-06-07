@@ -25,6 +25,7 @@ type AIInstance struct {
 	ContainerID   string                 `xorm:"varchar(128)"` // Docker container ID
 	Status        string                 `xorm:"varchar(32)"`  // running, stopped, error
 	EnvVars       string                 `xorm:"text"`         // JSON extra env vars
+	Cmd           string                 `xorm:"text"`         // container startup command
 	UsePreset     bool                   // whether using admin preset
 	PresetName    string                 `xorm:"varchar(255)"` // admin preset name
 	Created       timeutil.TimeStamp     `xorm:"created"`
@@ -48,6 +49,7 @@ type AIPreset struct {
 	Image         string             `xorm:"varchar(512)"`
 	ContainerPort int
 	EnvVars       string             `xorm:"text"` // JSON env vars
+	Cmd           string             `xorm:"text"` // container startup command
 	Created       timeutil.TimeStamp `xorm:"created"`
 	Updated       timeutil.TimeStamp `xorm:"updated"`
 }

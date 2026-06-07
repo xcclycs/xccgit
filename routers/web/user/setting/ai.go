@@ -139,6 +139,7 @@ func UserAIInstanceCreatePost(ctx *context.Context) {
 		UsePreset:     form.UsePreset,
 		PresetName:    form.PresetName,
 		EnvVars:       form.EnvVars,
+		Cmd:           form.Cmd,
 	}
 
 	// If using preset, load preset configuration
@@ -148,6 +149,9 @@ func UserAIInstanceCreatePost(ctx *context.Context) {
 			instance.Image = preset.Image
 			instance.ContainerPort = preset.ContainerPort
 			instance.EnvVars = preset.EnvVars
+			if preset.Cmd != "" {
+				instance.Cmd = preset.Cmd
+			}
 		}
 	}
 
@@ -274,10 +278,19 @@ func startDockerContainer(instance *ai_model.AIInstance) (string, error) {
 	}
 
 	if instance.EnvVars != "" {
-		args = append(args, "-e", instance.EnvVars)
+		for _, env := range strings.Split(instance.EnvVars, ",") {
+			env = strings.TrimSpace(env)
+			if env != "" {
+				args = append(args, "-e", env)
+			}
+		}
 	}
 
 	args = append(args, instance.Image)
+
+	if instance.Cmd != "" {
+		args = append(args, instance.Cmd)
+	}
 
 	cmd := exec.Command("docker", args...)
 	output, err := cmd.CombinedOutput()
