@@ -54,6 +54,11 @@ func (m MaintenanceModeType) IsActive() bool {
 
 type HomePageType struct {
 	ContentMessage string
+	ContentType    string // "markdown" or "html", defaults to "markdown"
+}
+
+func (h HomePageType) IsHTML() bool {
+	return h.ContentType == "html"
 }
 
 type InstanceStruct struct {

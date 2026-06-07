@@ -8,6 +8,14 @@
 		{{$homePage := $cfgOpt.Value ctx}}
 		<input type="hidden" data-config-dyn-key="{{$cfgKey}}" data-config-value-json="{{JsonUtils.EncodeToString $homePage}}">
 		<div class="field">
+			<label>{{ctx.Locale.Tr "admin.config.homepage_content_type"}}</label>
+			<input type="hidden" name="{{$cfgKey}}.ContentType" value="{{$homePage.ContentType}}">
+			<select class="ui dropdown" onchange="this.previousElementSibling.value=this.value" aria-label="{{ctx.Locale.Tr "admin.config.homepage_content_type"}}">
+				<option value="markdown" {{if (not (eq $homePage.ContentType "html"))}}selected{{end}}>{{ctx.Locale.Tr "admin.config.homepage_content_type_markdown"}}</option>
+				<option value="html" {{if (eq $homePage.ContentType "html")}}selected{{end}}>{{ctx.Locale.Tr "admin.config.homepage_content_type_html"}}</option>
+			</select>
+		</div>
+		<div class="field">
 			<label>{{ctx.Locale.Tr "admin.config.homepage_content"}}</label>
 			{{template "shared/combomarkdowneditor" (dict
 				"ContainerClasses" "homepage-content-editor"

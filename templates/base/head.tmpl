@@ -22,6 +22,33 @@
 	{{template "base/head_opengraph" .}}
 	{{template "base/head_style" .}}
 	{{template "base/head_script" .}}
+	{{/* Fallback: ensure window.config is always initialized even if custom templates override head_script */}}
+	<script nonce="{{ctx.CspScriptNonce}}">
+		if (!window.config) {
+			window.config = {
+				appUrl: '{{ctx.AppFullLink "/"}}',
+				appSubUrl: '{{AppSubUrl}}',
+				assetUrlPrefix: '{{AssetUrlPrefix}}',
+				runModeIsProd: {{.RunModeIsProd}},
+				customEmojis: {{CustomEmojis}},
+				pageData: {{.PageData}},
+				notificationSettings: {{NotificationSettings}},
+				enableTimeTracking: {{EnableTimetracking}},
+				mermaidMaxSourceCharacters: {{MermaidMaxSourceCharacters}},
+				sharedWorkerUri: '{{AssetURI "web_src/js/eventsource.sharedworker.ts"}}',
+				i18n: {
+					error_occurred: {{ctx.Locale.Tr "error.occurred"}},
+					remove_label_str: {{ctx.Locale.Tr "remove_label_str"}},
+					modal_confirm: {{ctx.Locale.Tr "modal.confirm"}},
+					modal_cancel: {{ctx.Locale.Tr "modal.cancel"}},
+					more_items: {{ctx.Locale.Tr "more_items"}},
+					copy_success: {{ctx.Locale.Tr "copy_success"}},
+					copy_error: {{ctx.Locale.Tr "copy_error"}},
+				},
+			};
+			window.config.pageData = window.config.pageData || {};
+		}
+	</script>
 	{{template "custom/header" .}}
 </head>
 <body>
