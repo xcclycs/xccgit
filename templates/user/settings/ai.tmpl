@@ -1,0 +1,160 @@
+{{template "user/settings/layout_head" (dict "pageClass" "user settings ai")}}
+	<h4 class="ui top attached header">{{ctx.Locale.Tr "settings.ai.api_settings"}}</h4>
+	<div class="ui attached segment">
+		<p>{{ctx.Locale.Tr "settings.ai.api_settings_desc"}}</p>
+		<form class="ui form" method="post" action="{{AppSubUrl}}/user/settings/ai/save">
+			{{.CsrfTokenHtml}}
+			<div class="fields">
+				<div class="four wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.name"}}</label>
+					<input name="name" type="text" required placeholder="OpenAI, Anthropic...">
+				</div>
+				<div class="three wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.provider"}}</label>
+					<select name="provider" class="ui dropdown">
+						<option value="openai">OpenAI</option>
+						<option value="anthropic">Anthropic</option>
+						<option value="ollama">Ollama</option>
+						<option value="custom">Custom</option>
+					</select>
+				</div>
+				<div class="four wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.base_url"}}</label>
+					<input name="base_url" type="url" placeholder="https://api.openai.com/v1">
+				</div>
+				<div class="four wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.api_key"}}</label>
+					<input name="api_key" type="password" required>
+				</div>
+				<div class="three wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.model"}}</label>
+					<input name="model" type="text" placeholder="gpt-4, claude-3...">
+				</div>
+			</div>
+			<div class="fields">
+				<div class="two wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.enabled"}}</label>
+					<div class="ui checkbox"><input name="enabled" type="checkbox" checked><label></label></div>
+				</div>
+				<div class="field">
+					<label>&nbsp;</label>
+					<button class="ui primary button" type="submit">{{ctx.Locale.Tr "settings.ai.check_and_save"}}</button>
+				</div>
+			</div>
+		</form>
+		{{if .AISettings}}
+		<table class="ui table">
+			<thead><tr>
+				<th>{{ctx.Locale.Tr "settings.ai.name"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.provider"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.model"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.enabled"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.actions"}}</th>
+			</tr></thead>
+			<tbody>
+			{{range .AISettings}}
+			<tr>
+				<td>{{.Name}}</td>
+				<td>{{.Provider}}</td>
+				<td>{{.Model}}</td>
+				<td>{{if .Enabled}}<i class="green check icon"></i>{{else}}<i class="red times icon"></i>{{end}}</td>
+				<td>
+					<form class="inline-form" method="post" action="{{AppSubUrl}}/user/settings/ai/delete">
+						{{$.CsrfTokenHtml}}<input type="hidden" name="id" value="{{.ID}}">
+						<button class="ui mini red button">{{ctx.Locale.Tr "delete"}}</button>
+					</form>
+				</td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table>
+		{{end}}
+	</div>
+
+	<h4 class="ui top attached header">{{ctx.Locale.Tr "settings.ai.instances"}}</h4>
+	<div class="ui attached segment">
+		<p>{{ctx.Locale.Tr "settings.ai.instances_desc"}}</p>
+		<form class="ui form" method="post" action="{{AppSubUrl}}/user/settings/ai/instance/create">
+			{{.CsrfTokenHtml}}
+			<div class="fields">
+				<div class="four wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.instance_name"}}</label>
+					<input name="name" type="text" required placeholder="my-ai-agent">
+				</div>
+				<div class="three wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.instance_preset"}}</label>
+					<select name="preset_name" class="ui dropdown">
+						<option value="">{{ctx.Locale.Tr "settings.ai.custom"}}</option>
+						{{range .AIPresets}}
+						<option value="{{.Name}}">{{.Name}}</option>
+						{{end}}
+					</select>
+				</div>
+				<div class="four wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.instance_image"}}</label>
+					<input name="image" type="text" required placeholder="openclaw:latest">
+				</div>
+				<div class="two wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.instance_port"}}</label>
+					<input name="container_port" type="number" value="3000">
+				</div>
+				<div class="three wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.instance_repo"}}</label>
+					<input name="repo_id" type="number" placeholder="Repository ID">
+				</div>
+				<div class="three wide field">
+					<label>{{ctx.Locale.Tr "settings.ai.instance_branch"}}</label>
+					<input name="branch" type="text" placeholder="main">
+				</div>
+			</div>
+			<div class="field">
+				<label>{{ctx.Locale.Tr "settings.ai.instance_env"}}</label>
+				<input name="env_vars" type="text" placeholder="KEY1=value1,KEY2=value2">
+			</div>
+			<button class="ui primary button" type="submit">{{ctx.Locale.Tr "settings.ai.create_instance"}}</button>
+		</form>
+
+		{{if .AIInstances}}
+		<table class="ui table">
+			<thead><tr>
+				<th>{{ctx.Locale.Tr "settings.ai.instance_name"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.instance_image"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.instance_port"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.instance_status"}}</th>
+				<th>{{ctx.Locale.Tr "settings.ai.actions"}}</th>
+			</tr></thead>
+			<tbody>
+			{{range .AIInstances}}
+			<tr>
+				<td>{{.Name}}</td>
+				<td>{{.Image}}</td>
+				<td>{{if .HostPort}}<a href="http://localhost:{{.HostPort}}" target="_blank">{{.HostPort}}</a>{{else}}-{{end}}</td>
+				<td>{{.Status}}</td>
+				<td>
+					{{if .HostPort}}
+					<a class="ui mini button" href="http://localhost:{{.HostPort}}" target="_blank">{{ctx.Locale.Tr "settings.ai.open"}}</a>
+					{{end}}
+					{{if .RepoID}}
+					<form class="inline-form" method="post" action="{{AppSubUrl}}/user/settings/ai/instance/git_sync">
+						{{$.CsrfTokenHtml}}<input type="hidden" name="id" value="{{.ID}}">
+						<button class="ui mini green button">{{ctx.Locale.Tr "settings.ai.git_sync"}}</button>
+					</form>
+					{{end}}
+					{{if eq .Status "running"}}
+					<form class="inline-form" method="post" action="{{AppSubUrl}}/user/settings/ai/instance/stop">
+						{{$.CsrfTokenHtml}}<input type="hidden" name="id" value="{{.ID}}">
+						<button class="ui mini button">{{ctx.Locale.Tr "stop"}}</button>
+					</form>
+					{{end}}
+					<form class="inline-form" method="post" action="{{AppSubUrl}}/user/settings/ai/instance/delete">
+						{{$.CsrfTokenHtml}}<input type="hidden" name="id" value="{{.ID}}">
+						<button class="ui mini red button">{{ctx.Locale.Tr "delete"}}</button>
+					</form>
+				</td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table>
+		{{end}}
+	</div>
+{{template "user/settings/layout_footer" .}}

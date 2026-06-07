@@ -1,0 +1,23 @@
+<h4 class="ui top attached header">
+	{{ctx.Locale.Tr "admin.config.homepage_config"}}
+</h4>
+<div class="ui attached segment">
+	<form class="ui form ignore-dirty system-config-form" method="post" action="{{AppSubUrl}}/-/admin/config">
+		{{$cfgOpt := $.SystemConfig.Instance.HomePage}}
+		{{$cfgKey := $cfgOpt.DynKey}}
+		{{$homePage := $cfgOpt.Value ctx}}
+		<input type="hidden" data-config-dyn-key="{{$cfgKey}}" data-config-value-json="{{JsonUtils.EncodeToString $homePage}}">
+		<div class="field">
+			<label>{{ctx.Locale.Tr "admin.config.homepage_content"}}</label>
+			{{template "shared/combomarkdowneditor" (dict
+				"ContainerClasses" "homepage-content-editor"
+				"TextareaName" (print $cfgKey ".ContentMessage")
+				"TextareaContent" $homePage.ContentMessage
+				"TextareaPlaceholder" (ctx.Locale.Tr "admin.config.homepage_content_placeholder")
+			)}}
+		</div>
+		<div class="field">
+			<button class="ui primary button">{{ctx.Locale.Tr "save"}}</button>
+		</div>
+	</form>
+</div>

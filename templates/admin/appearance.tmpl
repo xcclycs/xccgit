@@ -1,0 +1,75 @@
+{{template "admin/layout_head" (dict "pageClass" "admin appearance")}}
+	<div class="admin-setting-content">
+		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "admin.appearance.logo"}}
+		</h4>
+		<div class="ui attached segment">
+			<div class="tw-flex tw-gap-4 tw-items-start">
+				<div class="tw-flex-1">
+					<p>{{ctx.Locale.Tr "admin.appearance.logo_desc"}}</p>
+					{{if .HasCustomLogo}}
+					<p class="tw-text-green">{{ctx.Locale.Tr "admin.appearance.custom_set"}}</p>
+					{{else}}
+					<p class="tw-text-gray">{{ctx.Locale.Tr "admin.appearance.using_default"}}</p>
+					{{end}}
+				</div>
+				<div>
+					<img width="120" height="120" src="{{AssetUrlPrefix}}/img/logo.svg" alt="Logo">
+				</div>
+			</div>
+			<div class="divider"></div>
+			<div class="tw-flex tw-gap-2">
+				<form class="ui form" action="{{AppSubUrl}}/-/admin/appearance/logo" method="post" enctype="multipart/form-data">
+					{{.CsrfTokenHtml}}
+					<div class="field">
+						<input type="file" name="logo" accept="image/svg+xml,image/png">
+					</div>
+					<button class="ui primary button">{{ctx.Locale.Tr "admin.appearance.upload_logo"}}</button>
+				</form>
+				{{if .HasCustomLogo}}
+				<form class="ui form" action="{{AppSubUrl}}/-/admin/appearance/reset" method="post">
+					{{.CsrfTokenHtml}}
+					<input type="hidden" name="type" value="logo">
+					<button class="ui button">{{ctx.Locale.Tr "admin.appearance.reset_to_default"}}</button>
+				</form>
+				{{end}}
+			</div>
+		</div>
+
+		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "admin.appearance.favicon"}}
+		</h4>
+		<div class="ui attached segment">
+			<div class="tw-flex tw-gap-4 tw-items-start">
+				<div class="tw-flex-1">
+					<p>{{ctx.Locale.Tr "admin.appearance.favicon_desc"}}</p>
+					{{if .HasCustomFavicon}}
+					<p class="tw-text-green">{{ctx.Locale.Tr "admin.appearance.custom_set"}}</p>
+					{{else}}
+					<p class="tw-text-gray">{{ctx.Locale.Tr "admin.appearance.using_default"}}</p>
+					{{end}}
+				</div>
+				<div>
+					<img width="32" height="32" src="{{AssetUrlPrefix}}/img/favicon.svg" alt="Favicon">
+				</div>
+			</div>
+			<div class="divider"></div>
+			<div class="tw-flex tw-gap-2">
+				<form class="ui form" action="{{AppSubUrl}}/-/admin/appearance/favicon" method="post" enctype="multipart/form-data">
+					{{.CsrfTokenHtml}}
+					<div class="field">
+						<input type="file" name="favicon" accept="image/svg+xml,image/png,image/x-icon">
+					</div>
+					<button class="ui primary button">{{ctx.Locale.Tr "admin.appearance.upload_favicon"}}</button>
+				</form>
+				{{if .HasCustomFavicon}}
+				<form class="ui form" action="{{AppSubUrl}}/-/admin/appearance/reset" method="post">
+					{{.CsrfTokenHtml}}
+					<input type="hidden" name="type" value="favicon">
+					<button class="ui button">{{ctx.Locale.Tr "admin.appearance.reset_to_default"}}</button>
+				</form>
+				{{end}}
+			</div>
+		</div>
+	</div>
+{{template "admin/layout_footer" .}}

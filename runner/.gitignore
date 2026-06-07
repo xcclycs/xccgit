@@ -1,0 +1,14 @@
+/gitea-runner
+.env
+!/act/runner/testdata/secrets/.env
+.runner
+coverage.txt
+/config.yaml
+
+# Jetbrains
+.idea
+# MS VSCode
+.vscode
+__debug_bin
+# gorelease binary folder
+/dist

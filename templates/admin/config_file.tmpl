@@ -1,0 +1,22 @@
+{{template "admin/layout_head" (dict "pageClass" "admin config-file")}}
+	<div class="admin-setting-content">
+		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "admin.config_file"}} — {{.ConfigFilePath}}
+		</h4>
+		<div class="ui attached segment">
+			<div class="ui warning message">
+				{{ctx.Locale.Tr "admin.config_file.restart_warning"}}
+			</div>
+			<form class="ui form" action="{{AppSubUrl}}/-/admin/config/file" method="post">
+				{{.CsrfTokenHtml}}
+				<div class="field">
+					<textarea name="content" rows="30" style="font-family: monospace; white-space: pre; tab-size: 4;">{{.ConfigFileContent}}</textarea>
+				</div>
+				<div class="field">
+					<button class="ui primary button">{{ctx.Locale.Tr "admin.config_file.save"}}</button>
+					<a class="ui button" href="{{AppSubUrl}}/-/admin/config">{{ctx.Locale.Tr "cancel"}}</a>
+				</div>
+			</form>
+		</div>
+	</div>
+{{template "admin/layout_footer" .}}

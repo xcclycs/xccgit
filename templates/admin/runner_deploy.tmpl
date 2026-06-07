@@ -1,0 +1,57 @@
+{{template "admin/layout_head" (dict "pageClass" "admin runner-deploy")}}
+	<div class="admin-setting-content">
+		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "admin.runner_deploy"}}
+		</h4>
+		<div class="ui attached segment">
+			<p>{{ctx.Locale.Tr "admin.runner_deploy.desc"}}</p>
+
+			<form class="ui form" method="post" action="{{AppSubUrl}}/-/admin/runner_deploy">
+				{{.CsrfTokenHtml}}
+				<div class="field">
+					<label>{{ctx.Locale.Tr "admin.runner_deploy.instance_url"}}</label>
+					<input name="instance_url" type="url" value="{{.AppURL}}" required>
+					<span class="help">{{ctx.Locale.Tr "admin.runner_deploy.instance_url_help"}}</span>
+				</div>
+				<div class="field">
+					<label>{{ctx.Locale.Tr "admin.runner_deploy.container_name"}}</label>
+					<input name="container_name" type="text" value="{{.DefaultContainerName}}" required>
+				</div>
+				<div class="field">
+					<label>{{ctx.Locale.Tr "admin.runner_deploy.labels"}}</label>
+					<input name="labels" type="text" value="{{.DefaultLabels}}">
+					<span class="help">{{ctx.Locale.Tr "admin.runner_deploy.labels_help"}}</span>
+				</div>
+				<div class="field">
+					<button class="ui primary button" type="submit">
+						{{ctx.Locale.Tr "admin.runner_deploy.launch"}}
+					</button>
+				</div>
+			</form>
+		</div>
+
+		{{if .DeployResult}}
+		<h4 class="ui top attached header">
+			{{ctx.Locale.Tr "admin.runner_deploy.result"}}
+		</h4>
+		<div class="ui attached segment">
+			{{if .DeploySuccess}}
+			<div class="ui positive message">
+				<pre style="white-space: pre-wrap; word-break: break-all;">{{.DeployResult.Message}}</pre>
+			</div>
+			{{else}}
+			<div class="ui negative message">
+				<pre style="white-space: pre-wrap; word-break: break-all;">{{.DeployResult.Message}}</pre>
+			</div>
+			{{end}}
+
+			{{if .DeployCommand}}
+			<h5>{{ctx.Locale.Tr "admin.runner_deploy.manual_command"}}</h5>
+			<div class="ui secondary segment">
+				<pre style="white-space: pre-wrap; word-break: break-all; font-family: monospace;"><code>{{.DeployCommand}}</code></pre>
+			</div>
+			{{end}}
+		</div>
+		{{end}}
+	</div>
+{{template "admin/layout_footer" .}}
