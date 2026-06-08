@@ -76,3 +76,78 @@ func Test_ParseBool(t *testing.T) {
 	assert.Equal(t, optional.Some(true), optional.ParseBool("t"))
 	assert.Equal(t, optional.Some(true), optional.ParseBool("True"))
 }
+
+func Test_AssignPtrValue(t *testing.T) {
+	t.Run("src nil leaves target and changed unchanged", func(t *testing.T) {
+		target := "old"
+		changed := false
+		optional.AssignPtrValue(&changed, &target, nil)
+		assert.Equal(t, "old", target)
+		assert.False(t, changed)
+	})
+
+	t.Run("equal value does not set changed to true", func(t *testing.T) {
+		// The function only flips *changed to true on a real change; it
+		// does NOT reset it. A pre-set true is therefore preserved.
+		target := "same"
+		changed := true
+		optional.AssignPtrValue(&changed, &target, &target)
+		assert.Equal(t, "same", target)
+		assert.True(t, changed, "changed must not be cleared on equal values")
+
+		changed = false
+		optional.AssignPtrValue(&changed, &target, &target)
+		assert.Equal(t, "same", target)
+		assert.False(t, changed)
+	})
+
+	t.Run("different value updates target and reports changed true", func(t *testing.T) {
+		target := "old"
+		changed := false
+		newVal := "new"
+		optional.AssignPtrValue(&changed, &target, &newVal)
+		assert.Equal(t, "new", target)
+		assert.True(t, changed)
+	})
+
+	t.Run("works on integer type", func(t *testing.T) {
+		target := 42
+		changed := false
+		src := 100
+		optional.AssignPtrValue(&changed, &target, &src)
+		assert.Equal(t, 100, target)
+		assert.True(t, changed)
+	})
+}
+
+func Test_AssignPtrString(t *testing.T) {
+	t.Run("src nil leaves target and changed unchanged", func(t *testing.T) {
+		type myString string
+		target := myString("old")
+		changed := false
+		var src *string
+		optional.AssignPtrString(&changed, &target, src)
+		assert.Equal(t, myString("old"), target)
+		assert.False(t, changed)
+	})
+
+	t.Run("equal string does not set changed to true", func(t *testing.T) {
+		type myString string
+		target := myString("same")
+		changed := true
+		src := "same"
+		optional.AssignPtrString(&changed, &target, &src)
+		assert.Equal(t, myString("same"), target)
+		assert.True(t, changed, "changed must not be cleared on equal values")
+	})
+
+	t.Run("different string updates target and reports changed true", func(t *testing.T) {
+		type myString string
+		target := myString("old")
+		changed := false
+		src := "new"
+		optional.AssignPtrString(&changed, &target, &src)
+		assert.Equal(t, myString("new"), target)
+		assert.True(t, changed)
+	})
+}
