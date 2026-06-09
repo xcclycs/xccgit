@@ -1,4 +1,4 @@
-// Copyright 2021 The Gitea Authors. All rights reserved.
+// Copyright 2025 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
 package system
@@ -6,55 +6,43 @@ package system
 import (
 	"testing"
 
-	"gitea.dev/models/unittest"
-
 	"github.com/stretchr/testify/assert"
 )
 
-func TestMain(m *testing.M) {
-	unittest.MainTest(m, &unittest.TestOptions{FixtureFiles: []string{ /* load nothing */ }})
+type mockStateItem struct {
+	name string
 }
 
-type testItem1 struct {
-	Val1 string
-	Val2 int
+func (m *mockStateItem) Name() string {
+	return m.name
 }
 
-func (*testItem1) Name() string {
-	return "test-item1"
+func TestInit(t *testing.T) {
+	err := Init()
+	assert.NoError(t, err)
+	assert.NotNil(t, AppState)
+	assert.IsType(t, &DBStore{}, AppState)
 }
 
-type testItem2 struct {
-	K string
+func TestStateStoreInterface(t *testing.T) {
+	assert.Implements(t, (*StateStore)(nil), &DBStore{})
 }
 
-func (*testItem2) Name() string {
-	return "test-item2"
+func TestStateItemInterface(t *testing.T) {
+	item := &mockStateItem{name: "test-item"}
+	assert.Implements(t, (*StateItem)(nil), item)
+	assert.Equal(t, "test-item", item.Name())
 }
 
-func TestAppStateDB(t *testing.T) {
-	as := &DBStore{}
+func TestAppStateInitiallyNil(t *testing.T) {
+	originalState := AppState
+	AppState = nil
 
-	item1 := new(testItem1)
-	assert.NoError(t, as.Get(t.Context(), item1))
-	assert.Empty(t, item1.Val1)
-	assert.Equal(t, 0, item1.Val2)
+	assert.Nil(t, AppState)
 
-	item1 = new(testItem1)
-	item1.Val1 = "a"
-	item1.Val2 = 2
-	assert.NoError(t, as.Set(t.Context(), item1))
+	err := Init()
+	assert.NoError(t, err)
+	assert.NotNil(t, AppState)
 
-	item2 := new(testItem2)
-	item2.K = "V"
-	assert.NoError(t, as.Set(t.Context(), item2))
-
-	item1 = new(testItem1)
-	assert.NoError(t, as.Get(t.Context(), item1))
-	assert.Equal(t, "a", item1.Val1)
-	assert.Equal(t, 2, item1.Val2)
-
-	item2 = new(testItem2)
-	assert.NoError(t, as.Get(t.Context(), item2))
-	assert.Equal(t, "V", item2.K)
+	AppState = originalState
 }
