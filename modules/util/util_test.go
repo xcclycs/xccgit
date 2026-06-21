@@ -191,3 +191,30 @@ func TestPathEscapeSegments(t *testing.T) {
 	assert.Equal(t, "a/b%20c", PathEscapeSegments("a/b c"))
 	assert.Equal(t, "a/b+c", PathEscapeSegments("a/b+c"))
 }
+
+func TestSanitizeURL(t *testing.T) {
+	// Test URL with credentials
+	result, err := SanitizeURL("https://user:password@example.com/path")
+	assert.NoError(t, err)
+	assert.Equal(t, "https://example.com/path", result)
+
+	// Test URL with only username
+	result, err = SanitizeURL("https://user@example.com/path")
+	assert.NoError(t, err)
+	assert.Equal(t, "https://example.com/path", result)
+
+	// Test URL without credentials
+	result, err = SanitizeURL("https://example.com/path")
+	assert.NoError(t, err)
+	assert.Equal(t, "https://example.com/path", result)
+
+	// Test invalid URL
+	result, err = SanitizeURL("not a valid url")
+	assert.Error(t, err)
+	assert.Empty(t, result)
+
+	// Test empty URL
+	result, err = SanitizeURL("")
+	assert.NoError(t, err)
+	assert.Equal(t, "", result)
+}

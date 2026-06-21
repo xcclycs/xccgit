@@ -35,4 +35,22 @@ func TestSet(t *testing.T) {
 	assert.False(t, s.Contains("key1"))
 	assert.True(t, s.Contains("key6"))
 	assert.True(t, s.Contains("key7"))
+
+	// Test Union
+	s1 := SetOf("a", "b")
+	s2 := SetOf("b", "c")
+	s3 := SetOf("d")
+	union := s1.Union(s2, s3)
+	assert.True(t, union.Contains("a"))
+	assert.True(t, union.Contains("b"))
+	assert.True(t, union.Contains("c"))
+	assert.True(t, union.Contains("d"))
+	assert.False(t, union.Contains("e"))
+
+	// Test Union with empty sets
+	emptySet := make(Set[string])
+	unionEmpty := s1.Union(emptySet)
+	assert.True(t, unionEmpty.Contains("a"))
+	assert.True(t, unionEmpty.Contains("b"))
+	assert.False(t, unionEmpty.Contains("c"))
 }

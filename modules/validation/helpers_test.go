@@ -160,3 +160,33 @@ func TestIsValidBadgeSlug(t *testing.T) {
 		})
 	}
 }
+
+func TestIsEmailDomainListed(t *testing.T) {
+	// Test with empty glob list
+	assert.False(t, IsEmailDomainListed(nil, "user@example.com"))
+	assert.False(t, IsEmailDomainListed([]glob.Glob{}, "user@example.com"))
+
+	// Test with matching glob
+	g, err := glob.Compile("example.com")
+	assert.NoError(t, err)
+	assert.True(t, IsEmailDomainListed([]glob.Glob{g}, "user@example.com"))
+	assert.False(t, IsEmailDomainListed([]glob.Glob{g}, "user@other.com"))
+
+	// Test with wildcard glob
+	gWildcard, err := glob.Compile("*.com")
+	assert.NoError(t, err)
+	assert.True(t, IsEmailDomainListed([]glob.Glob{gWildcard}, "user@example.com"))
+	assert.True(t, IsEmailDomainListed([]glob.Glob{gWildcard}, "user@test.com"))
+	assert.False(t, IsEmailDomainListed([]glob.Glob{gWildcard}, "user@example.org"))
+
+	// Test invalid email (no @)
+	assert.False(t, IsEmailDomainListed([]glob.Glob{g}, "invalidemail"))
+
+	// Test email with @ at start
+	assert.False(t, IsEmailDomainListed([]glob.Glob{g}, "@example.com"))
+
+	// Test case insensitive matching (glob matches lowercase)
+	gLower, err := glob.Compile("example.com")
+	assert.NoError(t, err)
+	assert.True(t, IsEmailDomainListed([]glob.Glob{gLower}, "user@EXAMPLE.COM"))
+}

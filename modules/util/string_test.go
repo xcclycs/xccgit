@@ -50,3 +50,13 @@ func TestSplitTrimSpace(t *testing.T) {
 	assert.Equal(t, []string{"a", "b", "c"}, SplitTrimSpace("a\nb\nc", "\n"))
 	assert.Equal(t, []string{"a", "b"}, SplitTrimSpace("\r\na\n\r\nb\n\n", "\n"))
 }
+
+func TestAsciiEqualFold(t *testing.T) {
+	assert.True(t, AsciiEqualFold("ABC", "abc"))
+	assert.True(t, AsciiEqualFold("abc", "ABC"))
+	assert.True(t, AsciiEqualFold("AbC", "aBc"))
+	assert.True(t, AsciiEqualFold("", ""))
+	assert.False(t, AsciiEqualFold("ABC", "abcd"))
+	assert.False(t, AsciiEqualFold("ABC", "AB"))
+	assert.False(t, AsciiEqualFold("ABC", ""))
+}

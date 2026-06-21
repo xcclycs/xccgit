@@ -53,3 +53,31 @@ func TestSliceRemoveAll(t *testing.T) {
 	assert.ElementsMatch(t, []float64{2, 2, 3}, SliceRemoveAll([]float64{2, 0, 2, 3}, 0))
 	assert.ElementsMatch(t, []bool{false, false}, SliceRemoveAll([]bool{false, true, false}, true))
 }
+
+func TestSorted(t *testing.T) {
+	assert.Equal(t, []int{1, 2, 3}, Sorted([]int{3, 1, 2}))
+	assert.Equal(t, []string{"a", "b", "c"}, Sorted([]string{"c", "a", "b"}))
+	assert.Empty(t, Sorted([]int{}))
+}
+
+func TestValuesOfMap(t *testing.T) {
+	m := map[string]int{"a": 1, "b": 2, "c": 3}
+	values := ValuesOfMap(m)
+	assert.ElementsMatch(t, []int{1, 2, 3}, values)
+
+	assert.Empty(t, ValuesOfMap(map[string]int{}))
+}
+
+func TestKeysOfMap(t *testing.T) {
+	m := map[string]int{"a": 1, "b": 2, "c": 3}
+	keys := KeysOfMap(m)
+	assert.ElementsMatch(t, []string{"a", "b", "c"}, keys)
+
+	assert.Empty(t, KeysOfMap(map[string]int{}))
+}
+
+func TestSliceNilAsEmpty(t *testing.T) {
+	assert.Empty(t, SliceNilAsEmpty(nil))
+	assert.Equal(t, []int{1, 2}, SliceNilAsEmpty([]int{1, 2}))
+	assert.Empty(t, SliceNilAsEmpty([]int{}))
+}
