@@ -172,6 +172,69 @@ func TestGetRepositoryByURL(t *testing.T) {
 	})
 }
 
+func TestGetRepositoryByURLRelax_BoundaryConditions(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	t.Run("EmptyURL", func(t *testing.T) {
+		repo, err := GetRepositoryByURLRelax(t.Context(), "")
+		assert.Nil(t, repo)
+		assert.Error(t, err)
+	})
+
+	t.Run("InvalidURL_NoProtocolNoColon", func(t *testing.T) {
+		// URL without protocol and without colon separator should fail
+		repo, err := GetRepositoryByURLRelax(t.Context(), "try.gitea.io/user2/repo2")
+		assert.Nil(t, repo)
+		assert.Error(t, err)
+	})
+
+	t.Run("InvalidURL_MalformedDomain", func(t *testing.T) {
+		// Invalid domain format (missing dot position check)
+		repo, err := GetRepositoryByURLRelax(t.Context(), "invalid:user2/repo2")
+		assert.Nil(t, repo)
+		assert.Error(t, err)
+	})
+
+	t.Run("NonexistentRepo", func(t *testing.T) {
+		repo, err := GetRepositoryByURLRelax(t.Context(), "try.gitea.io:user2/nonexistent")
+		assert.Nil(t, repo)
+		assert.Error(t, err)
+		assert.True(t, IsErrRepoNotExist(err))
+	})
+
+	t.Run("NonexistentOwner", func(t *testing.T) {
+		repo, err := GetRepositoryByURLRelax(t.Context(), "try.gitea.io:nonexistent/repo2")
+		assert.Nil(t, repo)
+		assert.Error(t, err)
+		assert.True(t, IsErrRepoNotExist(err))
+	})
+
+	t.Run("ValidURL_WithGitSuffix", func(t *testing.T) {
+		repo, err := GetRepositoryByURLRelax(t.Context(), "try.gitea.io:user2/repo2.git")
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), repo.ID)
+	})
+
+	t.Run("ValidURL_WithoutGitSuffix", func(t *testing.T) {
+		repo, err := GetRepositoryByURLRelax(t.Context(), "try.gitea.io:user2/repo2")
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), repo.ID)
+	})
+
+	t.Run("StandardSSHURL_WithUser", func(t *testing.T) {
+		// Standard SSH URL format with user should work via GetRepositoryByURL
+		repo, err := GetRepositoryByURLRelax(t.Context(), "git@try.gitea.io:user2/repo2")
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), repo.ID)
+	})
+
+	t.Run("HTTPSURL", func(t *testing.T) {
+		repo, err := GetRepositoryByURLRelax(t.Context(), "https://try.gitea.io/user2/repo2")
+		require.NoError(t, err)
+		assert.Equal(t, int64(2), repo.ID)
+	})
+}
+
 func TestComposeSSHCloneURL(t *testing.T) {
 	defer test.MockVariableValue(&setting.SSH, setting.SSH)()
 	defer test.MockVariableValue(&setting.Repository, setting.Repository)()

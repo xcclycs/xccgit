@@ -4,6 +4,7 @@
 package files
 
 import (
+	"strings"
 	"testing"
 
 	"gitea.dev/models/unittest"
@@ -45,4 +46,74 @@ func TestGetContents(t *testing.T) {
 		assert.NoError(t, err)
 		assert.Equal(t, expectedGBR, gbr)
 	})
+}
+
+func TestParsePossibleLfsPointerBuffer(t *testing.T) {
+	tests := []struct {
+		name        string
+		content     string
+		expectOid   bool
+		expectSize  bool
+		oidValue    string
+		sizeValue   int64
+	}{
+		{
+			name:       "valid LFS pointer",
+			content:    "version https://git-lfs.github.com/spec/v1\noid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f1b5c926e1d6f7c5d7c5d7c5d7c\nsize 12345\n",
+			expectOid:  true,
+			expectSize: true,
+			oidValue:   "4d7a214614ab2935c943f9e0ff69d22eadbb8f1b5c926e1d6f7c5d7c5d7c5d7c",
+			sizeValue:  12345,
+		},
+		{
+			name:       "invalid - missing prefix",
+			content:    "oid sha256:4d7a214614ab2935c943f9e0ff69d22eadbb8f1b5c926e1d6f7c5d7c5d7c5d7c\nsize 12345\n",
+			expectOid:  false,
+			expectSize: false,
+		},
+		{
+			name:       "invalid - missing oid",
+			content:    "version https://git-lfs.github.com/spec/v1\nsize 12345\n",
+			expectOid:  false,
+			expectSize: false,
+		},
+		{
+			name:       "invalid - malformed oid",
+			content:    "version https://git-lfs.github.com/spec/v1\noid sha256:shortoid\nsize 12345\n",
+			expectOid:  false,
+			expectSize: false,
+		},
+		{
+			name:       "empty content",
+			content:    "",
+			expectOid:  false,
+			expectSize: false,
+		},
+		{
+			name:       "regular file content",
+			content:    "This is just a regular file\nwith some content\n",
+			expectOid:  false,
+			expectSize: false,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			oid, size := parsePossibleLfsPointerBuffer(strings.NewReader(tt.content))
+
+			if tt.expectOid {
+				assert.NotNil(t, oid)
+				assert.Equal(t, tt.oidValue, *oid)
+			} else {
+				assert.Nil(t, oid)
+			}
+
+			if tt.expectSize {
+				assert.NotNil(t, size)
+				assert.Equal(t, tt.sizeValue, *size)
+			} else {
+				assert.Nil(t, size)
+			}
+		})
+	}
 }
