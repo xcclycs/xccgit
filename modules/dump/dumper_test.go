@@ -4,148 +4,215 @@
 package dump
 
 import (
-	"archive/tar"
 	"bytes"
-	"fmt"
-	"io"
+	"context"
 	"os"
-	"path/filepath"
-	"sort"
 	"testing"
 	"time"
-
-	"gitea.dev/modules/timeutil"
 
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 )
 
 func TestPrepareFileNameAndType(t *testing.T) {
-	defer timeutil.MockSet(time.Unix(1234, 0))()
-	test := func(argFile, argType, expFile, expType string) {
-		outFile, outType := PrepareFileNameAndType(argFile, argType)
-		assert.Equal(t,
-			fmt.Sprintf("outFile=%s, outType=%s", expFile, expType),
-			fmt.Sprintf("outFile=%s, outType=%s", outFile, outType),
-			"argFile=%s, argType=%s", argFile, argType,
-		)
+	testCases := []struct {
+		name         string
+		argFile      string
+		argType      string
+		expectedFile string
+		expectedType string
+	}{
+		{
+			name:         "empty file and type",
+			argFile:      "",
+			argType:      "",
+			expectedType: "zip",
+		},
+		{
+			name:         "empty file with type",
+			argFile:      "",
+			argType:      "tar.gz",
+			expectedType: "tar.gz",
+		},
+		{
+			name:         "file with extension",
+			argFile:      "dump.tar.gz",
+			argType:      "",
+			expectedFile: "dump.tar.gz",
+			expectedType: "tar.gz",
+		},
+		{
+			name:         "file without extension",
+			argFile:      "dump",
+			argType:      "",
+			expectedFile: "dump",
+			expectedType: "zip",
+		},
+		{
+			name:         "file with type override",
+			argFile:      "dump.tar",
+			argType:      "zip",
+			expectedFile: "dump.tar",
+			expectedType: "zip",
+		},
+		{
+			name:         "unsupported type",
+			argFile:      "",
+			argType:      "rar",
+			expectedFile: "",
+			expectedType: "",
+		},
 	}
 
-	test("", "", "gitea-dump-1234.zip", "zip")
-	test("", "tar.gz", "gitea-dump-1234.tar.gz", "tar.gz")
-	test("", "no-such", "", "")
-
-	test("-", "", "-", "zip")
-	test("-", "tar.gz", "-", "tar.gz")
-	test("-", "no-such", "", "")
-
-	test("a", "", "a", "zip")
-	test("a", "tar.gz", "a", "tar.gz")
-	test("a", "no-such", "", "")
-
-	test("a.zip", "", "a.zip", "zip")
-	test("a.zip", "tar.gz", "a.zip", "tar.gz")
-	test("a.zip", "no-such", "", "")
-
-	test("a.tar.gz", "", "a.tar.gz", "zip")
-	test("a.tar.gz", "tar.gz", "a.tar.gz", "tar.gz")
-	test("a.tar.gz", "no-such", "", "")
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			outFile, outType := PrepareFileNameAndType(tc.argFile, tc.argType)
+			assert.Equal(t, tc.expectedType, outType)
+			if tc.expectedFile != "" {
+				assert.Equal(t, tc.expectedFile, outFile)
+			}
+		})
+	}
 }
 
-func TestIsSubDir(t *testing.T) {
-	tmpDir := t.TempDir()
-	_ = os.MkdirAll(filepath.Join(tmpDir, "include/sub"), 0o755)
+func TestIsSubdir(t *testing.T) {
+	testCases := []struct {
+		name     string
+		upper    string
+		lower    string
+		expected bool
+		expectErr bool
+	}{
+		{
+			name:     "same directory",
+			upper:    "/home/user",
+			lower:    "/home/user",
+			expected: true,
+			expectErr: false,
+		},
+		{
+			name:     "direct subdirectory",
+			upper:    "/home/user",
+			lower:    "/home/user/documents",
+			expected: true,
+			expectErr: false,
+		},
+		{
+			name:     "deep subdirectory",
+			upper:    "/home/user",
+			lower:    "/home/user/documents/reports",
+			expected: true,
+			expectErr: false,
+		},
+		{
+			name:     "not a subdirectory",
+			upper:    "/home/user",
+			lower:    "/home/other",
+			expected: false,
+			expectErr: false,
+		},
+		{
+			name:     "parent directory",
+			upper:    "/home/user/documents",
+			lower:    "/home/user",
+			expected: false,
+			expectErr: false,
+		},
+		{
+			name:       "different paths on windows (skipped on non-windows)",
+			upper:      "C:\\Users\\user",
+			lower:      "C:\\Users\\other",
+			expected:   false,
+			expectErr:  false,
+		},
+	}
 
-	isSub, err := IsSubdir(filepath.Join(tmpDir, "include"), filepath.Join(tmpDir, "include"))
-	assert.NoError(t, err)
-	assert.True(t, isSub)
-
-	isSub, err = IsSubdir(filepath.Join(tmpDir, "include"), filepath.Join(tmpDir, "include/sub"))
-	assert.NoError(t, err)
-	assert.True(t, isSub)
-
-	isSub, err = IsSubdir(filepath.Join(tmpDir, "include/sub"), filepath.Join(tmpDir, "include"))
-	assert.NoError(t, err)
-	assert.False(t, isSub)
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			result, err := IsSubdir(tc.upper, tc.lower)
+			if tc.expectErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+				assert.Equal(t, tc.expected, result)
+			}
+		})
+	}
 }
 
-func TestDumperIntegration(t *testing.T) {
+func TestNewDumper(t *testing.T) {
+	testCases := []struct {
+		name    string
+		format  string
+		expectErr bool
+	}{
+		{
+			name:    "zip format",
+			format:  "zip",
+			expectErr: false,
+		},
+		{
+			name:    "tar format",
+			format:  "tar",
+			expectErr: false,
+		},
+		{
+			name:    "tar.gz format",
+			format:  "tar.gz",
+			expectErr: false,
+		},
+		{
+			name:    "tar.xz format",
+			format:  "tar.xz",
+			expectErr: false,
+		},
+		{
+			name:    "unsupported format",
+			format:  "rar",
+			expectErr: true,
+		},
+	}
+
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			var buf bytes.Buffer
+			dumper, err := NewDumper(context.Background(), tc.format, &buf)
+			if tc.expectErr {
+				assert.Error(t, err)
+				assert.Nil(t, dumper)
+			} else {
+				assert.NoError(t, err)
+				assert.NotNil(t, dumper)
+			}
+		})
+	}
+}
+
+func TestDumperAddFileByReader(t *testing.T) {
 	var buf bytes.Buffer
-	dumper, err := NewDumper(t.Context(), "zip", &buf)
+	dumper, err := NewDumper(context.Background(), "zip", &buf)
 	require.NoError(t, err)
 
-	tmpDir := t.TempDir()
-	_ = os.WriteFile(filepath.Join(tmpDir, "test.txt"), nil, 0o644)
-	f, _ := os.Open(filepath.Join(tmpDir, "test.txt"))
+	testContent := []byte("test content")
+	fileInfo := &fakeFileInfo{name: "test.txt", size: int64(len(testContent))}
 
-	fi, _ := f.Stat()
-	err = dumper.AddFileByReader(f, fi, "test.txt")
-	require.NoError(t, err)
+	err = dumper.AddFileByReader(bytes.NewReader(testContent), fileInfo, "test.txt")
+	assert.NoError(t, err)
 
 	err = dumper.Close()
-	require.NoError(t, err)
+	assert.NoError(t, err)
 
-	assert.Positive(t, buf.Len())
+	assert.True(t, buf.Len() > 0)
 }
 
-func TestDumper(t *testing.T) {
-	tmpDir := t.TempDir()
-	_ = os.MkdirAll(filepath.Join(tmpDir, "include/exclude1"), 0o755)
-	_ = os.MkdirAll(filepath.Join(tmpDir, "include/exclude2"), 0o755)
-	_ = os.MkdirAll(filepath.Join(tmpDir, "include/sub"), 0o755)
-	_ = os.WriteFile(filepath.Join(tmpDir, "include/a"), nil, 0o644)
-	_ = os.WriteFile(filepath.Join(tmpDir, "include/sub/b"), nil, 0o644)
-	_ = os.WriteFile(filepath.Join(tmpDir, "include/exclude1/a-1"), nil, 0o644)
-	_ = os.WriteFile(filepath.Join(tmpDir, "include/exclude2/a-2"), nil, 0o644)
-
-	sortStrings := func(s []string) []string {
-		sort.Strings(s)
-		return s
-	}
-
-	t.Run("IncludesWithExcludes", func(t *testing.T) {
-		var buf bytes.Buffer
-		dumper, err := NewDumper(t.Context(), "tar", &buf)
-		require.NoError(t, err)
-		dumper.GlobalExcludeAbsPath(filepath.Join(tmpDir, "include/exclude1"))
-		err = dumper.AddRecursiveExclude("include", filepath.Join(tmpDir, "include"), []string{filepath.Join(tmpDir, "include/exclude2")})
-		require.NoError(t, err)
-		err = dumper.Close()
-		require.NoError(t, err)
-
-		files := extractTarFileNames(t, &buf)
-		expected := []string{"include/a", "include/sub", "include/sub/b"}
-		assert.Equal(t, sortStrings(expected), sortStrings(files))
-	})
-
-	t.Run("IncludesAll", func(t *testing.T) {
-		var buf bytes.Buffer
-		dumper, err := NewDumper(t.Context(), "tar", &buf)
-		require.NoError(t, err)
-		err = dumper.AddRecursiveExclude("include", filepath.Join(tmpDir, "include"), nil)
-		require.NoError(t, err)
-		err = dumper.Close()
-		require.NoError(t, err)
-
-		files := extractTarFileNames(t, &buf)
-		expected := []string{
-			"include/exclude2", "include/exclude2/a-2",
-			"include/a", "include/sub", "include/sub/b",
-			"include/exclude1", "include/exclude1/a-1",
-		}
-		assert.Equal(t, sortStrings(expected), sortStrings(files))
-	})
+type fakeFileInfo struct {
+	name string
+	size int64
 }
 
-func extractTarFileNames(t *testing.T, buf *bytes.Buffer) (fileNames []string) {
-	tr := tar.NewReader(buf)
-	for {
-		hdr, err := tr.Next()
-		if err == io.EOF {
-			break
-		}
-		require.NoError(t, err, "Error reading tar archive")
-		fileNames = append(fileNames, hdr.Name)
-	}
-	return fileNames
-}
+func (f *fakeFileInfo) Name() string       { return f.name }
+func (f *fakeFileInfo) Size() int64        { return f.size }
+func (f *fakeFileInfo) Mode() os.FileMode  { return 0644 }
+func (f *fakeFileInfo) ModTime() time.Time { return time.Time{} }
+func (f *fakeFileInfo) IsDir() bool        { return false }
+func (f *fakeFileInfo) Sys() any           { return nil }

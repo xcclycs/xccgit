@@ -34,7 +34,7 @@ func PrepareFileNameAndType(argFile, argType string) (outFileName, outType strin
 		outType = argType
 		outFileName = fmt.Sprintf("gitea-dump-%d.%s", timeutil.TimeStampNow(), outType)
 	} else if argType == "" {
-		if filepath.Ext(outFileName) == "" {
+		if filepath.Ext(argFile) == "" {
 			outType = SupportedOutputTypes[0]
 			outFileName = argFile
 		} else {
