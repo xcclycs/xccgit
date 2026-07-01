@@ -64,6 +64,75 @@ func TestOption(t *testing.T) {
 	assert.False(t, opt4.Has())
 }
 
+func TestAssignPtrValue(t *testing.T) {
+	t.Run("nil src does not change target", func(t *testing.T) {
+		changed := false
+		target := 10
+		var src *int
+		optional.AssignPtrValue(&changed, &target, src)
+		assert.False(t, changed)
+		assert.Equal(t, 10, target)
+	})
+
+	t.Run("src equals target does not change", func(t *testing.T) {
+		changed := false
+		target := 10
+		src := 10
+		optional.AssignPtrValue(&changed, &target, &src)
+		assert.False(t, changed)
+		assert.Equal(t, 10, target)
+	})
+
+	t.Run("src differs from target updates target", func(t *testing.T) {
+		changed := false
+		target := 10
+		src := 20
+		optional.AssignPtrValue(&changed, &target, &src)
+		assert.True(t, changed)
+		assert.Equal(t, 20, target)
+	})
+
+	t.Run("works with bool type", func(t *testing.T) {
+		changed := false
+		target := true
+		src := false
+		optional.AssignPtrValue(&changed, &target, &src)
+		assert.True(t, changed)
+		assert.False(t, target)
+	})
+}
+
+func TestAssignPtrString(t *testing.T) {
+	type CustomString string
+
+	t.Run("nil src does not change target", func(t *testing.T) {
+		changed := false
+		target := CustomString("old")
+		var src *string
+		optional.AssignPtrString(&changed, &target, src)
+		assert.False(t, changed)
+		assert.Equal(t, CustomString("old"), target)
+	})
+
+	t.Run("src equals target does not change", func(t *testing.T) {
+		changed := false
+		target := CustomString("same")
+		src := "same"
+		optional.AssignPtrString(&changed, &target, &src)
+		assert.False(t, changed)
+		assert.Equal(t, CustomString("same"), target)
+	})
+
+	t.Run("src differs from target updates target", func(t *testing.T) {
+		changed := false
+		target := CustomString("old")
+		src := "new"
+		optional.AssignPtrString(&changed, &target, &src)
+		assert.True(t, changed)
+		assert.Equal(t, CustomString("new"), target)
+	})
+}
+
 func Test_ParseBool(t *testing.T) {
 	assert.Equal(t, optional.None[bool](), optional.ParseBool(""))
 	assert.Equal(t, optional.None[bool](), optional.ParseBool("x"))
