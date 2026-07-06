@@ -36,8 +36,46 @@ func serveRepoArchive(ctx *context.APIContext, reqFileName string, paths []strin
 }
 
 // DownloadArchive is the GitHub-compatible endpoint to download repository archives
-// TODO: The API document is missing: Add github compatible tarball download API endpoints (#32572)
 func DownloadArchive(ctx *context.APIContext) {
+	// swagger:operation HEAD,GET /repos/{owner}/{repo}/{ball_type}/{ref} repository repoDownloadArchive
+	// ---
+	// summary: Download repository archive
+	// produces:
+	// - application/octet-stream
+	// parameters:
+	// - name: owner
+	//   in: path
+	//   description: owner of the repo
+	//   type: string
+	//   required: true
+	// - name: repo
+	//   in: path
+	//   description: name of the repo
+	//   type: string
+	//   required: true
+	// - name: ball_type
+	//   in: path
+	//   description: archive type (tarball, zipball, bundle)
+	//   type: string
+	//   required: true
+	// - name: ref
+	//   in: path
+	//   description: the commit/tag/branch name
+	//   type: string
+	//   required: true
+	// - name: path
+	//   in: query
+	//   description: path to filter archive content
+	//   type: array
+	//   items:
+	//     type: string
+	// responses:
+	//   "200":
+	//     description: "Archive file"
+	//   "400":
+	//     "$ref": "#/responses/error"
+	//   "404":
+	//     "$ref": "#/responses/notFound"
 	var tp repo_model.ArchiveType
 	switch ballType := ctx.PathParam("ball_type"); ballType {
 	case "tarball":
