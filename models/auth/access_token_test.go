@@ -130,3 +130,29 @@ func TestDeleteAccessTokenByID(t *testing.T) {
 	assert.Error(t, err)
 	assert.True(t, auth_model.IsErrAccessTokenNotExist(err))
 }
+
+// TestAccessToken_DisplayPublicOnly guards the UI flag that decides whether a
+// token advertises itself as "public-only" in the user settings page. The flag
+// must follow the same bitmap parsing as the underlying PublicOnly() so a
+// misconfigured scope cannot silently advertise full access.
+func TestAccessToken_DisplayPublicOnly(t *testing.T) {
+	cases := []struct {
+		name  string
+		scope auth_model.AccessTokenScope
+		want  bool
+	}{
+		{"public-only", auth_model.AccessTokenScopePublicOnly, true},
+		{"public-only-mixed", auth_model.AccessTokenScope("public-only,read:user"), true},
+		{"all", auth_model.AccessTokenScopeAll, false},
+		{"concrete-read", auth_model.AccessTokenScope("read:user"), false},
+		{"concrete-write", auth_model.AccessTokenScope("write:repository"), false},
+		{"empty", auth_model.AccessTokenScope(""), false},
+		{"invalid-fallback", auth_model.AccessTokenScope("not-a-valid-scope"), false},
+	}
+	for _, c := range cases {
+		t.Run(c.name, func(t *testing.T) {
+			at := &auth_model.AccessToken{Scope: c.scope}
+			assert.Equal(t, c.want, at.DisplayPublicOnly())
+		})
+	}
+}
