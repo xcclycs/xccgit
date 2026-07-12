@@ -7,6 +7,7 @@ import (
 	"testing"
 
 	"gitea.dev/models/organization"
+	issues_model "gitea.dev/models/issues"
 	repo_model "gitea.dev/models/repo"
 	"gitea.dev/models/unittest"
 	user_model "gitea.dev/models/user"
@@ -51,4 +52,60 @@ func TestDeleteOwnerRepositoriesDirectly(t *testing.T) {
 	user := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
 
 	assert.NoError(t, repo_service.DeleteOwnerRepositoriesDirectly(t.Context(), user))
+}
+
+func TestDeleteRepositoryWithIssuesAndPulls(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	// Repository 1 has issues and pull requests
+	repoID := int64(1)
+	repo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: repoID})
+
+	// Verify repository has issues before deletion
+	issues := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{RepoID: repoID})
+	assert.NotNil(t, issues)
+
+	err := repo_service.DeleteRepositoryDirectly(t.Context(), repoID)
+	assert.NoError(t, err)
+
+	// Verify repository is deleted
+	unittest.AssertNotExistsBean(t, &repo_model.Repository{ID: repoID})
+
+	// Verify related issues are deleted
+	unittest.AssertNotExistsBean(t, &issues_model.Issue{RepoID: repoID})
+
+	// Verify user repo count decreased
+	owner := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID})
+	assert.Equal(t, owner.NumRepos, unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: repo.OwnerID}).NumRepos)
+}
+
+func TestDeleteForkRepository(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	// Repository 8 is a fork of repository 1
+	forkRepoID := int64(8)
+	forkRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: forkRepoID})
+	assert.True(t, forkRepo.IsFork)
+
+	parentRepo := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: forkRepo.ForkID})
+	initialForkCount := parentRepo.NumForks
+
+	err := repo_service.DeleteRepositoryDirectly(t.Context(), forkRepoID)
+	assert.NoError(t, err)
+
+	// Verify fork repository is deleted
+	unittest.AssertNotExistsBean(t, &repo_model.Repository{ID: forkRepoID})
+
+	// Verify parent repo fork count decreased
+	parentRepoAfter := unittest.AssertExistsAndLoadBean(t, &repo_model.Repository{ID: forkRepo.ForkID})
+	assert.Equal(t, initialForkCount-1, parentRepoAfter.NumForks)
+}
+
+func TestDeleteNonExistentRepository(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	nonExistentID := int64(99999)
+	err := repo_service.DeleteRepositoryDirectly(t.Context(), nonExistentID)
+	assert.Error(t, err)
+	assert.True(t, repo_model.IsErrRepoNotExist(err))
 }

@@ -344,3 +344,102 @@ func TestWebhookDeliverSpecificTypes(t *testing.T) {
 		})
 	}
 }
+
+func TestWebhookDeliverHTTPError(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	hook := &webhook_model.Webhook{
+		RepoID:      3,
+		URL:         "http://localhost:99999/webhook", // Invalid URL to trigger error
+		ContentType: webhook_model.ContentTypeJSON,
+		IsActive:    true,
+		Type:        webhook_module.GITEA,
+	}
+	assert.NoError(t, webhook_model.CreateWebhook(t.Context(), hook))
+
+	hookTask := &webhook_model.HookTask{
+		HookID:         hook.ID,
+		EventType:      webhook_module.HookEventPush,
+		PayloadContent: `{"test": "data"}`,
+		PayloadVersion: 2,
+	}
+
+	hookTask, err := webhook_model.CreateHookTask(t.Context(), hookTask)
+	assert.NoError(t, err)
+	assert.NotNil(t, hookTask)
+
+	err = Deliver(t.Context(), hookTask)
+	assert.Error(t, err) // Should return error for invalid URL
+	assert.True(t, hookTask.IsDelivered)
+	assert.False(t, hookTask.IsSucceed)
+	assert.NotEmpty(t, hookTask.ResponseInfo.Body)
+}
+
+func TestWebhookDeliverServerError(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusInternalServerError)
+		w.Write([]byte("Internal Server Error"))
+	}))
+	t.Cleanup(s.Close)
+
+	hook := &webhook_model.Webhook{
+		RepoID:      3,
+		URL:         s.URL + "/webhook",
+		ContentType: webhook_model.ContentTypeJSON,
+		IsActive:    true,
+		Type:        webhook_module.GITEA,
+	}
+	assert.NoError(t, webhook_model.CreateWebhook(t.Context(), hook))
+
+	hookTask := &webhook_model.HookTask{
+		HookID:         hook.ID,
+		EventType:      webhook_module.HookEventPush,
+		PayloadContent: `{"test": "data"}`,
+		PayloadVersion: 2,
+	}
+
+	hookTask, err := webhook_model.CreateHookTask(t.Context(), hookTask)
+	assert.NoError(t, err)
+	assert.NotNil(t, hookTask)
+
+	assert.NoError(t, Deliver(t.Context(), hookTask))
+	assert.True(t, hookTask.IsDelivered)
+	assert.False(t, hookTask.IsSucceed)
+	assert.Equal(t, http.StatusInternalServerError, hookTask.ResponseInfo.Status)
+	assert.Contains(t, hookTask.ResponseInfo.Body, "Internal Server Error")
+}
+
+func TestWebhookDeliverInactiveWebhook(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	s := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.WriteHeader(http.StatusOK)
+	}))
+	t.Cleanup(s.Close)
+
+	hook := &webhook_model.Webhook{
+		RepoID:      3,
+		URL:         s.URL + "/webhook",
+		ContentType: webhook_model.ContentTypeJSON,
+		IsActive:    false, // Webhook is inactive
+		Type:        webhook_module.GITEA,
+	}
+	assert.NoError(t, webhook_model.CreateWebhook(t.Context(), hook))
+
+	hookTask := &webhook_model.HookTask{
+		HookID:         hook.ID,
+		EventType:      webhook_module.HookEventPush,
+		PayloadContent: `{"test": "data"}`,
+		PayloadVersion: 2,
+	}
+
+	hookTask, err := webhook_model.CreateHookTask(t.Context(), hookTask)
+	assert.NoError(t, err)
+	assert.NotNil(t, hookTask)
+
+	assert.NoError(t, Deliver(t.Context(), hookTask))
+	assert.True(t, hookTask.IsDelivered)
+	assert.False(t, hookTask.IsSucceed) // Should not succeed as webhook is inactive
+}

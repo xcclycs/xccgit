@@ -59,3 +59,85 @@ func TestIssue_AddLabel(t *testing.T) {
 		unittest.AssertExistsAndLoadBean(t, &issues_model.IssueLabel{IssueID: test.issueID, LabelID: test.labelID})
 	}
 }
+
+func TestIssue_RemoveLabelPermissionValidation(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	// Test removing label with insufficient permissions
+	// User 5 doesn't have write access to repo 1
+	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
+	label := unittest.AssertExistsAndLoadBean(t, &issues_model.Label{ID: 1})
+	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 5}) // User without write permission
+
+	err := RemoveLabel(t.Context(), issue, doer, label)
+	assert.Error(t, err)
+	// Should return permission error (ErrRepoLabelNotExist or ErrOrgLabelNotExist)
+	assert.True(t, issues_model.IsErrRepoLabelNotExist(err) || issues_model.IsErrOrgLabelNotExist(err))
+
+	// Verify label still exists on issue after failed removal
+	unittest.AssertExistsAndLoadBean(t, &issues_model.IssueLabel{IssueID: issue.ID, LabelID: label.ID})
+}
+
+func TestIssue_RemoveLabelSuccess(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	// Test successful label removal with proper permissions
+	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
+	label := unittest.AssertExistsAndLoadBean(t, &issues_model.Label{ID: 1})
+	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2}) // User with write permission
+
+	// Verify label exists before removal
+	unittest.AssertExistsAndLoadBean(t, &issues_model.IssueLabel{IssueID: issue.ID, LabelID: label.ID})
+
+	err := RemoveLabel(t.Context(), issue, doer, label)
+	assert.NoError(t, err)
+
+	// Verify label is removed
+	unittest.AssertNotExistsBean(t, &issues_model.IssueLabel{IssueID: issue.ID, LabelID: label.ID})
+}
+
+func TestIssue_ReplaceLabels(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
+	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+
+	// Get current labels
+	oldLabels, err := issues_model.GetLabelsByIssueID(t.Context(), issue.ID)
+	assert.NoError(t, err)
+	assert.Greater(t, len(oldLabels), 0)
+
+	// Replace with new labels
+	newLabels := []*issues_model.Label{
+		unittest.AssertExistsAndLoadBean(t, &issues_model.Label{ID: 2}),
+	}
+
+	err = ReplaceLabels(t.Context(), issue, doer, newLabels)
+	assert.NoError(t, err)
+
+	// Verify old labels are removed and new ones added
+	currentLabels, err := issues_model.GetLabelsByIssueID(t.Context(), issue.ID)
+	assert.NoError(t, err)
+	assert.Equal(t, 1, len(currentLabels))
+	assert.Equal(t, newLabels[0].ID, currentLabels[0].ID)
+}
+
+func TestIssue_ClearLabels(t *testing.T) {
+	assert.NoError(t, unittest.PrepareTestDatabase())
+
+	issue := unittest.AssertExistsAndLoadBean(t, &issues_model.Issue{ID: 1})
+	doer := unittest.AssertExistsAndLoadBean(t, &user_model.User{ID: 2})
+
+	// Verify issue has labels before clearing
+	labelsBefore, err := issues_model.GetLabelsByIssueID(t.Context(), issue.ID)
+	assert.NoError(t, err)
+	assert.Greater(t, len(labelsBefore), 0)
+
+	err = ClearLabels(t.Context(), issue, doer)
+	assert.NoError(t, err)
+
+	// Verify all labels are cleared
+	labelsAfter, err := issues_model.GetLabelsByIssueID(t.Context(), issue.ID)
+	assert.NoError(t, err)
+	assert.Equal(t, 0, len(labelsAfter))
+}
