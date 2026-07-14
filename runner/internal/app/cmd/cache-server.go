@@ -11,7 +11,6 @@ import (
 
 	"gitea.com/gitea/runner/act/artifactcache"
 	"gitea.com/gitea/runner/internal/pkg/config"
-
 	log "github.com/sirupsen/logrus"
 	"github.com/spf13/cobra"
 )

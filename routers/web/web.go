@@ -1284,9 +1284,9 @@ func registerWebRoutes(m *web.Router, webAuth *AuthMiddleware) {
 			m.Post("/delete", repo_setting.RepoAIDeletePost)
 		})
 	},
-	reqSignIn, context.RepoAssignment, reqRepoAdmin,
-	ctxDataSet("PageIsRepoSettings", true, "LFSStartServer", setting.LFS.StartServer),
-)
+		reqSignIn, context.RepoAssignment, reqRepoAdmin,
+		ctxDataSet("PageIsRepoSettings", true, "LFSStartServer", setting.LFS.StartServer),
+	)
 	// end "/{username}/{reponame}/settings"
 
 	// user/org home, including rss feeds like "/{username}/{reponame}.rss"

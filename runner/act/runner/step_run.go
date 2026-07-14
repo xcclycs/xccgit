@@ -16,7 +16,6 @@ import (
 	"gitea.com/gitea/runner/act/container"
 	"gitea.com/gitea/runner/act/lookpath"
 	"gitea.com/gitea/runner/act/model"
-
 	"github.com/kballard/go-shellquote"
 	yaml "go.yaml.in/yaml/v4"
 )

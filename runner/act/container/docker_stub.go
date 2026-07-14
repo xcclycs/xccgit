@@ -11,7 +11,6 @@ import (
 	"runtime"
 
 	"gitea.com/gitea/runner/act/common"
-
 	"github.com/moby/moby/api/types/system"
 	"github.com/pkg/errors"
 )

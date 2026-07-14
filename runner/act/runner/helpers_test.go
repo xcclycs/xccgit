@@ -12,7 +12,6 @@ import (
 	"time"
 
 	"gitea.com/gitea/runner/act/container"
-
 	mobyclient "github.com/moby/moby/client"
 )
 

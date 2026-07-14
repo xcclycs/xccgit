@@ -9,9 +9,9 @@ import (
 	"sort"
 	"strings"
 
-	"gitea.com/gitea/runner/act/model"
-
 	runnerv1 "gitea.dev/actions-proto-go/runner/v1"
+
+	"gitea.com/gitea/runner/act/model"
 	"go.yaml.in/yaml/v4"
 )
 

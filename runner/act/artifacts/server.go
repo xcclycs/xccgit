@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"gitea.com/gitea/runner/act/common"
-
 	"github.com/julienschmidt/httprouter"
 )
 

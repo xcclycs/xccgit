@@ -92,7 +92,7 @@ window.config = {
 	js := buf5.String()
 	js = strings.TrimPrefix(js, "<script>\n")
 	js = strings.TrimSuffix(js, "\n</script>")
-	
+
 	// Check for common issues
 	if strings.Contains(js, "map[") {
 		fmt.Println("ERROR: Found 'map[' in output - invalid JavaScript!")

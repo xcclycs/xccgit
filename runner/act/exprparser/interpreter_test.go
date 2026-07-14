@@ -9,7 +9,6 @@ import (
 	"testing"
 
 	"gitea.com/gitea/runner/act/model"
-
 	"github.com/stretchr/testify/assert"
 )
 

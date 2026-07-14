@@ -15,7 +15,6 @@ import (
 	"sync"
 
 	"gitea.com/gitea/runner/act/common"
-
 	"github.com/sirupsen/logrus"
 	"golang.org/x/term"
 )

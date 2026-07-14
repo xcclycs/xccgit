@@ -14,8 +14,8 @@ import (
 // APISetting stores an AI API configuration at admin/user/repo level
 type APISetting struct {
 	ID       int64  `xorm:"pk autoincr"`
-	OwnerID  int64  `xorm:"index"` // 0=admin/global, >0=org/user/repo owner
-	RepoID   int64  `xorm:"index"` // 0=not repo-level
+	OwnerID  int64  `xorm:"index"`        // 0=admin/global, >0=org/user/repo owner
+	RepoID   int64  `xorm:"index"`        // 0=not repo-level
 	Name     string `xorm:"varchar(255)"` // display name
 	Provider string `xorm:"varchar(64)"`  // openai, anthropic, ollama, custom
 	BaseURL  string `xorm:"varchar(512)"` // API base URL

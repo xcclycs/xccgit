@@ -10,7 +10,6 @@ import (
 
 	"gitea.com/gitea/runner/internal/pkg/config"
 	"gitea.com/gitea/runner/internal/pkg/ver"
-
 	"github.com/spf13/cobra"
 )
 

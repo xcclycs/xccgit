@@ -18,7 +18,6 @@ import (
 	"time"
 
 	"gitea.com/gitea/runner/act/common"
-
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/moby/moby/api/types/container"
 	mobyclient "github.com/moby/moby/client"

@@ -15,13 +15,12 @@ import (
 	"strings"
 	"time"
 
+	_ "embed"
+
 	"gitea.com/gitea/runner/act/common"
 	"gitea.com/gitea/runner/act/container"
 	"gitea.com/gitea/runner/act/exprparser"
 	"gitea.com/gitea/runner/act/model"
-
-	_ "embed"
-
 	"go.yaml.in/yaml/v4"
 )
 
