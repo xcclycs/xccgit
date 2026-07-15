@@ -235,3 +235,78 @@ func TestIsValidSSHAccessRepoName(t *testing.T) {
 	assert.False(t, IsValidSSHAccessRepoName("foo.git"))
 	assert.False(t, IsValidSSHAccessRepoName("foo.RSS"))
 }
+
+func TestTrustModel_String(t *testing.T) {
+	tests := []struct {
+		model    TrustModelType
+		expected string
+	}{
+		{DefaultTrustModel, "default"},
+		{CommitterTrustModel, "committer"},
+		{CollaboratorTrustModel, "collaborator"},
+		{CollaboratorCommitterTrustModel, "collaboratorcommitter"},
+		{TrustModelType(999), "default"}, // unknown value defaults to "default"
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.expected, func(t *testing.T) {
+			assert.Equal(t, tt.expected, tt.model.String())
+		})
+	}
+}
+
+func TestToTrustModel(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		expected TrustModelType
+	}{
+		{"default lowercase", "default", DefaultTrustModel},
+		{"default uppercase", "DEFAULT", DefaultTrustModel},
+		{"default mixed case", "Default", DefaultTrustModel},
+		{"default with spaces", " default ", DefaultTrustModel},
+		{"committer", "committer", CommitterTrustModel},
+		{"committer uppercase", "COMMITTER", CommitterTrustModel},
+		{"collaborator", "collaborator", CollaboratorTrustModel},
+		{"collaboratorcommitter", "collaboratorcommitter", CollaboratorCommitterTrustModel},
+		{"unknown value", "unknown", DefaultTrustModel},
+		{"empty string", "", DefaultTrustModel},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, ToTrustModel(tt.input))
+		})
+	}
+}
+
+func TestTrustModel_RoundTrip(t *testing.T) {
+	// Test that String() and ToTrustModel() are inverse operations
+	models := []TrustModelType{
+		DefaultTrustModel,
+		CommitterTrustModel,
+		CollaboratorTrustModel,
+		CollaboratorCommitterTrustModel,
+	}
+
+	for _, model := range models {
+		t.Run(model.String(), func(t *testing.T) {
+			converted := ToTrustModel(model.String())
+			assert.Equal(t, model, converted)
+		})
+	}
+}
+
+func TestRepositoryStatus(t *testing.T) {
+	// Test that RepositoryStatus constants are properly defined
+	statuses := []RepositoryStatus{
+		RepositoryReady,
+		RepositoryBeingMigrated,
+		RepositoryPendingTransfer,
+		RepositoryBroken,
+	}
+
+	for i, status := range statuses {
+		assert.Equal(t, RepositoryStatus(i), status)
+	}
+}
