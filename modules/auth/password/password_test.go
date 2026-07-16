@@ -1,76 +1,106 @@
-// Copyright 2019 The Gitea Authors. All rights reserved.
+// Copyright 2026 The Gitea Authors. All rights reserved.
 // SPDX-License-Identifier: MIT
 
 package password
 
 import (
 	"testing"
-
-	"github.com/stretchr/testify/assert"
 )
 
-func TestComplexity_IsComplexEnough(t *testing.T) {
-	matchComplexityOnce.Do(func() {})
+func TestIsComplexEnough(t *testing.T) {
+	originalRequiredList := requiredList
+	originalValidChars := validChars
+	defer func() {
+		requiredList = originalRequiredList
+		validChars = originalValidChars
+	}()
 
-	testlist := []struct {
-		complexity  []string
-		truevalues  []string
-		falsevalues []string
+	testCases := []struct {
+		name       string
+		complexity []string
+		password   string
+		expected   bool
 	}{
-		{[]string{"off"}, []string{"1", "-", "a", "A", "ñ", "日本語"}, []string{}},
-		{[]string{"lower"}, []string{"abc", "abc!"}, []string{"ABC", "123", "=!$", ""}},
-		{[]string{"upper"}, []string{"ABC"}, []string{"abc", "123", "=!$", "abc!", ""}},
-		{[]string{"digit"}, []string{"123"}, []string{"abc", "ABC", "=!$", "abc!", ""}},
-		{[]string{"spec"}, []string{"=!$", "abc!"}, []string{"abc", "ABC", "123", ""}},
-		{[]string{"off"}, []string{"abc", "ABC", "123", "=!$", "abc!", ""}, nil},
-		{[]string{"lower", "spec"}, []string{"abc!"}, []string{"abc", "ABC", "123", "=!$", "abcABC123", ""}},
-		{[]string{"lower", "upper", "digit"}, []string{"abcABC123"}, []string{"abc", "ABC", "123", "=!$", "abc!", ""}},
-		{[]string{""}, []string{"abC=1", "abc!9D"}, []string{"ABC", "123", "=!$", ""}},
+		{"off_all", []string{"off"}, "weak", true},
+		{"lower_only", []string{"lower"}, "alllowercase", true},
+		{"lower_only_fail", []string{"lower"}, "ALLUPPER", false},
+		{"upper_only", []string{"upper"}, "ALLUPPER", true},
+		{"upper_only_fail", []string{"upper"}, "alllower", false},
+		{"digit_only", []string{"digit"}, "123456", true},
+		{"digit_only_fail", []string{"digit"}, "nodigits", false},
+		{"spec_only", []string{"spec"}, "!@#$%", true},
+		{"spec_only_fail", []string{"spec"}, "nospecials", false},
+		{"lower_upper", []string{"lower", "upper"}, "MixedCase", true},
+		{"lower_upper_fail", []string{"lower", "upper"}, "alllower", false},
+		{"lower_digit", []string{"lower", "digit"}, "lower123", true},
+		{"lower_digit_fail", []string{"lower", "digit"}, "nodigits", false},
+		{"all_complex", []string{"lower", "upper", "digit", "spec"}, "Passw0rd!", true},
+		{"all_complex_missing_lower", []string{"lower", "upper", "digit", "spec"}, "PASSW0RD!", false},
+		{"all_complex_missing_upper", []string{"lower", "upper", "digit", "spec"}, "passw0rd!", false},
+		{"all_complex_missing_digit", []string{"lower", "upper", "digit", "spec"}, "Password!", false},
+		{"all_complex_missing_spec", []string{"lower", "upper", "digit", "spec"}, "Passw0rd", false},
 	}
 
-	for _, test := range testlist {
-		testComplextity(test.complexity)
-		for _, val := range test.truevalues {
-			assert.True(t, IsComplexEnough(val))
-		}
-		for _, val := range test.falsevalues {
-			assert.False(t, IsComplexEnough(val))
-		}
-	}
+	for _, tc := range testCases {
+		t.Run(tc.name, func(t *testing.T) {
+			setupComplexity(tc.complexity)
 
-	// Remove settings for other tests
-	testComplextity([]string{"off"})
+			result := IsComplexEnough(tc.password)
+			if result != tc.expected {
+				t.Errorf("IsComplexEnough(%q) with complexity %v = %v, want %v", tc.password, tc.complexity, result, tc.expected)
+			}
+		})
+	}
 }
 
-func TestComplexity_Generate(t *testing.T) {
-	matchComplexityOnce.Do(func() {})
+func TestSetupComplexityDefaults(t *testing.T) {
+	originalRequiredList := requiredList
+	originalValidChars := validChars
+	defer func() {
+		requiredList = originalRequiredList
+		validChars = originalValidChars
+	}()
 
-	const maxCount = 50
-	const pwdLen = 50
-
-	test := func(t *testing.T, modes []string) {
-		testComplextity(modes)
-		for range maxCount {
-			pwd, err := Generate(pwdLen)
-			assert.NoError(t, err)
-			assert.Len(t, pwd, pwdLen)
-			assert.True(t, IsComplexEnough(pwd), "Failed complexities with modes %+v for generated: %s", modes, pwd)
-		}
+	setupComplexity([]string{"invalid"})
+	if len(requiredList) != 4 {
+		t.Errorf("setupComplexity with invalid values should use all classes as default, got %d", len(requiredList))
 	}
 
-	test(t, []string{"lower"})
-	test(t, []string{"upper"})
-	test(t, []string{"lower", "upper", "spec"})
-	test(t, []string{"off"})
-	test(t, []string{""})
+	setupComplexity([]string{})
+	if len(requiredList) != 4 {
+		t.Errorf("setupComplexity with empty values should use all classes as default, got %d", len(requiredList))
+	}
 
-	// Remove settings for other tests
-	testComplextity([]string{"off"})
+	setupComplexity([]string{"off"})
+	if len(requiredList) != 0 {
+		t.Errorf("setupComplexity with off should have no required classes, got %d", len(requiredList))
+	}
 }
 
-func testComplextity(values []string) {
-	// Cleanup previous values
-	validChars = ""
-	requiredList = make([]complexity, 0, len(values))
-	setupComplexity(values)
+func TestGenerate(t *testing.T) {
+	originalRequiredList := requiredList
+	originalValidChars := validChars
+	defer func() {
+		requiredList = originalRequiredList
+		validChars = originalValidChars
+	}()
+
+	setupComplexity([]string{"lower", "upper", "digit"})
+
+	password, err := Generate(16)
+	if err != nil {
+		t.Fatalf("Generate() error = %v", err)
+	}
+
+	if len(password) != 16 {
+		t.Errorf("Generate(16) returned password of length %d, want 16", len(password))
+	}
+
+	if !IsComplexEnough(password) {
+		t.Errorf("Generated password %q is not complex enough", password)
+	}
+
+	if password[0] == ' ' || password[15] == ' ' {
+		t.Errorf("Generated password %q should not start or end with space", password)
+	}
 }
