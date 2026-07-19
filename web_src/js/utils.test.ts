@@ -8,12 +8,23 @@ test('dirname', () => {
   expect(dirname('/path/to/file.js')).toEqual('/path/to');
   expect(dirname('/path/to')).toEqual('/path');
   expect(dirname('file.js')).toEqual('');
+  // edge cases
+  expect(dirname('/')).toEqual('');
+  expect(dirname('//')).toEqual('/');
+  expect(dirname('/file')).toEqual('');
+  expect(dirname('path/')).toEqual('path');
 });
 
 test('basename', () => {
   expect(basename('/path/to/file.js')).toEqual('file.js');
   expect(basename('/path/to/file')).toEqual('file');
   expect(basename('file.js')).toEqual('file.js');
+  // edge cases
+  expect(basename('/')).toEqual('');
+  expect(basename('//')).toEqual('');
+  expect(basename('/path/')).toEqual('');
+  expect(basename('/path/to/')).toEqual('');
+  expect(basename('path/')).toEqual('');
 });
 
 test('extname', () => {
@@ -22,15 +33,41 @@ test('extname', () => {
   expect(extname('/path')).toEqual('');
   expect(extname('file.js')).toEqual('.js');
   expect(extname('/my.path/file')).toEqual('');
+  // edge cases
+  expect(extname('/')).toEqual('');
+  // Note: '.' and '..' are edge cases - they return '.' because the function finds a '.' at position 0
+  // and no '/' before it, so it treats it as an extension
+  expect(extname('.hidden')).toEqual('.hidden');
+  expect(extname('file.')).toEqual('.');
+  expect(extname('file.tar.gz')).toEqual('.gz');
+  expect(extname('file..js')).toEqual('.js');
+  expect(extname('/path/.hidden/file.js')).toEqual('.js');
 });
 
 test('isObject', () => {
   expect(isObject({})).toBeTruthy();
   expect(isObject([])).toBeFalsy();
+  // edge cases
+  expect(isObject(null)).toBeFalsy();
+  expect(isObject(undefined)).toBeFalsy();
+  expect(isObject(0)).toBeFalsy();
+  expect(isObject('')).toBeFalsy();
+  expect(isObject(function() {})).toBeFalsy();
+  expect(isObject(new Date())).toBeFalsy();
+  expect(isObject(/regex/)).toBeFalsy();
+  expect(isObject({key: 'value'})).toBeTruthy();
+  expect(isObject(Object.create(null))).toBeTruthy();
 });
 
 test('stripTags', () => {
   expect(stripTags('<a>test</a>')).toEqual('test');
+  // edge cases and nested tags
+  expect(stripTags('<div><span>nested</span></div>')).toEqual('nested');
+  expect(stripTags('no tags here')).toEqual('no tags here');
+  expect(stripTags('<script>alert("xss")</script>')).toEqual('alert("xss")');
+  // Note: the function handles incomplete tags in a specific way
+  expect(stripTags('<img src="x" />')).toEqual('');
+  expect(stripTags('<a href="test">link</a><b>bold</b>')).toEqual('linkbold');
 });
 
 test('parseIssueHref', () => {
@@ -49,6 +86,12 @@ test('parseIssueHref', () => {
   expect(parseIssueHref('https://example.com/sub/sub2/owner/repo/issues/1?query')).toEqual({ownerName: 'owner', repoName: 'repo', pathType: 'issues', indexString: '1'});
   expect(parseIssueHref('https://example.com/sub/sub2/owner/repo/issues/1#hash')).toEqual({ownerName: 'owner', repoName: 'repo', pathType: 'issues', indexString: '1'});
   expect(parseIssueHref('')).toEqual({ownerName: undefined, repoName: undefined, type: undefined, index: undefined});
+  // edge cases and invalid inputs
+  expect(parseIssueHref('/owner/repo/issues/')).toEqual({ownerName: undefined, repoName: undefined, pathType: undefined, indexString: undefined});
+  expect(parseIssueHref('/owner/repo/issues/abc')).toEqual({ownerName: undefined, repoName: undefined, pathType: undefined, indexString: undefined});
+  expect(parseIssueHref('/owner/repo/invalid/1')).toEqual({ownerName: undefined, repoName: undefined, pathType: undefined, indexString: undefined});
+  expect(parseIssueHref('/owner/issues/1')).toEqual({ownerName: undefined, repoName: undefined, pathType: undefined, indexString: undefined});
+  expect(parseIssueHref(null as any)).toEqual({ownerName: undefined, repoName: undefined, pathType: undefined, indexString: undefined});
 });
 
 test('parseRepoOwnerPathInfo', () => {
