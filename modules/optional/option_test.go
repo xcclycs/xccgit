@@ -76,3 +76,62 @@ func Test_ParseBool(t *testing.T) {
 	assert.Equal(t, optional.Some(true), optional.ParseBool("t"))
 	assert.Equal(t, optional.Some(true), optional.ParseBool("True"))
 }
+
+func TestAssignPtrValue(t *testing.T) {
+	t.Run("src is nil does not mutate target", func(t *testing.T) {
+		var changed bool
+		target := 1
+		optional.AssignPtrValue(&changed, &target, nil)
+		assert.False(t, changed)
+		assert.Equal(t, 1, target)
+	})
+
+	t.Run("src equal to target does not set changed", func(t *testing.T) {
+		var changed bool
+		target := 1
+		src := 1
+		optional.AssignPtrValue(&changed, &target, &src)
+		assert.False(t, changed)
+		assert.Equal(t, 1, target)
+	})
+
+	t.Run("src differs from target updates target and sets changed", func(t *testing.T) {
+		var changed bool
+		target := 1
+		src := 2
+		optional.AssignPtrValue(&changed, &target, &src)
+		assert.True(t, changed)
+		assert.Equal(t, 2, target)
+	})
+}
+
+func TestAssignPtrString(t *testing.T) {
+	type myStr string
+
+	t.Run("src is nil does not mutate target", func(t *testing.T) {
+		var changed bool
+		target := myStr("a")
+		var nilSrc *string
+		optional.AssignPtrString(&changed, &target, nilSrc)
+		assert.False(t, changed)
+		assert.Equal(t, myStr("a"), target)
+	})
+
+	t.Run("src equal to target does not set changed", func(t *testing.T) {
+		var changed bool
+		target := myStr("a")
+		src := "a"
+		optional.AssignPtrString(&changed, &target, &src)
+		assert.False(t, changed)
+		assert.Equal(t, myStr("a"), target)
+	})
+
+	t.Run("src differs from target updates target and sets changed", func(t *testing.T) {
+		var changed bool
+		target := myStr("a")
+		src := "b"
+		optional.AssignPtrString(&changed, &target, &src)
+		assert.True(t, changed)
+		assert.Equal(t, myStr("b"), target)
+	})
+}
