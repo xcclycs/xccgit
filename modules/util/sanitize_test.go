@@ -105,3 +105,138 @@ func TestSanitizeCredentialURLs(t *testing.T) {
 		assert.Equal(t, c.expected, result, "case %d: error should match", n)
 	}
 }
+
+func TestSanitizeCredentialURLs_EdgeCases(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "empty string",
+			input:    "",
+			expected: "",
+		},
+		{
+			name:     "no colon or at symbol",
+			input:    "simple text",
+			expected: "simple text",
+		},
+		{
+			name:     "colon but no at symbol",
+			input:    "https://example.com:8080",
+			expected: "https://example.com:8080",
+		},
+		{
+			name:     "at symbol but no colon",
+			input:    "user@example.com",
+			expected: "user@example.com",
+		},
+		{
+			name:     "multiple URLs in text",
+			input:    "Check https://user:pass1@host1 and https://admin:pass2@host2",
+			expected: "Check https://" + userInfoPlaceholder + "@host1 and https://" + userInfoPlaceholder + "@host2",
+		},
+		{
+			name:     "URL with special characters in password",
+			input:    "https://user:p@ss:w0rd@example.com",
+			expected: "https://" + userInfoPlaceholder + "@example.com",
+		},
+		{
+			name:     "git protocol URL",
+			input:    "git://user:pass@github.com/repo.git",
+			expected: "git://" + userInfoPlaceholder + "@github.com/repo.git",
+		},
+		{
+			name:     "ftp with credentials",
+			input:    "ftp://admin:secret@ftp.example.com/file.txt",
+			expected: "ftp://" + userInfoPlaceholder + "@ftp.example.com/file.txt",
+		},
+		{
+			name:     "ssh-style git URL should not be sanitized",
+			input:    "git@github.com:user/repo.git",
+			expected: "git@github.com:user/repo.git",
+		},
+		{
+			name:     "IPv4 with credentials",
+			input:    "https://user:pass@192.168.1.1:8080",
+			expected: "https://" + userInfoPlaceholder + "@192.168.1.1:8080",
+		},
+		{
+			name:     "IPv6 with credentials",
+			input:    "https://user:pass@[::1]:8080",
+			expected: "https://" + userInfoPlaceholder + "@[::1]:8080",
+		},
+		{
+			name:     "URL with port",
+			input:    "https://admin:secret@host.com:443/path",
+			expected: "https://" + userInfoPlaceholder + "@host.com:443/path",
+		},
+		{
+			name:     "userinfo with only username",
+			input:    "https://onlyuser@host.com/path",
+			expected: "https://" + userInfoPlaceholder + "@host.com/path",
+		},
+		{
+			name:     "multiple @ symbols in URL",
+			input:    "https://user:p@ss@host.com/path",
+			expected: "https://" + userInfoPlaceholder + "@host.com/path",
+		},
+		{
+			name:     "consecutive special chars in userinfo",
+			input:    "https://user:pass!@#$%@host.com",
+			expected: "https://" + userInfoPlaceholder + "@host.com",
+		},
+		{
+			name:     "nested braces should not confuse parser",
+			input:    "text with {braces} https://user:pass@host.com more text",
+			expected: "text with {braces} https://" + userInfoPlaceholder + "@host.com more text",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := SanitizeCredentialURLs(tt.input)
+			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
+
+func TestSanitizeErrorCredentialURLs_Wrapping(t *testing.T) {
+	innerErr := errors.New("connection to https://admin:secret@database.internal failed")
+	wrapped := SanitizeErrorCredentialURLs(innerErr)
+
+	assert.Equal(t, "connection to https://"+userInfoPlaceholder+"@database.internal failed", wrapped.Error())
+	assert.ErrorIs(t, wrapped, innerErr)
+}
+
+func TestSanitizeCredentialURLs_PercentEncoding(t *testing.T) {
+	tests := []struct {
+		name     string
+		input    string
+		expected string
+	}{
+		{
+			name:     "percent-encoded username",
+			input:    "https://user%40email:pass@host.com",
+			expected: "https://" + userInfoPlaceholder + "@host.com",
+		},
+		{
+			name:     "percent-encoded password",
+			input:    "https://user:pass%20word@host.com",
+			expected: "https://" + userInfoPlaceholder + "@host.com",
+		},
+		{
+			name:     "multiple percent-encoded chars",
+			input:    "https://user%3Aname:pass%40word@host.com",
+			expected: "https://" + userInfoPlaceholder + "@host.com",
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			result := SanitizeCredentialURLs(tt.input)
+			assert.Equal(t, tt.expected, result)
+		})
+	}
+}
