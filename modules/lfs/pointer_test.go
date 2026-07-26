@@ -100,3 +100,57 @@ func TestReadPointer(t *testing.T) {
 	assert.Equal(t, "4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393", p.Oid)
 	assert.Equal(t, int64(1234), p.Size)
 }
+
+func TestPointer_LogString(t *testing.T) {
+	t.Run("empty pointer uses the empty marker", func(t *testing.T) {
+		// An uninitialized Pointer must produce the "<LFSPointer empty>" marker
+		// so log lines are not filled with "::0" noise.
+		p := Pointer{}
+		assert.Equal(t, "<LFSPointer empty>", p.LogString())
+	})
+
+	t.Run("oid only with non-zero size still uses the formatted branch", func(t *testing.T) {
+		// Only when BOTH Oid and Size are zero do we hit the empty branch;
+		// setting only one of them must take the formatted branch.
+		p := Pointer{Size: 0, Oid: "4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393"}
+		assert.Equal(t, "<LFSPointer 4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393:0>", p.LogString())
+	})
+
+	t.Run("populated pointer formats oid and size", func(t *testing.T) {
+		p := Pointer{Oid: "4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393", Size: 1234}
+		assert.Equal(t, "<LFSPointer 4d7a214614ab2935c943f9e0ff69d22eadbb8f32b1258daaa5e2ca24d17e2393:1234>", p.LogString())
+	})
+}
+
+func TestPointer_IsValid_EdgeCases(t *testing.T) {
+	t.Run("empty Oid rejected", func(t *testing.T) {
+		// Zero-value Pointer has empty Oid and zero size; must be invalid.
+		assert.False(t, (Pointer{}).IsValid())
+	})
+
+	t.Run("Oid exactly 64 chars but not hex rejected", func(t *testing.T) {
+		// Length matches but characters include a non-hex 'g' at the end.
+		bad := strings.Repeat("a", 63) + "g"
+		assert.Len(t, bad, 64)
+		assert.False(t, (Pointer{Oid: bad, Size: 1}).IsValid())
+	})
+
+	t.Run("Oid 65 chars rejected", func(t *testing.T) {
+		// Anything longer than 64 chars is rejected by the length check,
+		// even when it's a valid hex string.
+		assert.False(t, (Pointer{Oid: strings.Repeat("a", 65), Size: 1}).IsValid())
+	})
+
+	t.Run("uppercase hex Oid rejected", func(t *testing.T) {
+		// The regex only accepts lowercase a-f; uppercase SHA OIDs must be
+		// flagged invalid so the caller does not pass them to storage.
+		upper := "94CB57646C54A297C9807697E80A30946F79A4B82CB079D2606847825B1812CC"
+		assert.Len(t, upper, 64)
+		assert.False(t, (Pointer{Oid: upper, Size: 1}).IsValid())
+	})
+
+	t.Run("zero size is allowed", func(t *testing.T) {
+		// Size 0 is valid (an empty LFS object is a real edge case).
+		assert.True(t, (Pointer{Oid: "94cb57646c54a297c9807697e80a30946f79a4b82cb079d2606847825b1812cc", Size: 0}).IsValid())
+	})
+}

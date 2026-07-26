@@ -70,3 +70,96 @@ func TestLegacyParser(t *testing.T) {
 	assert.Equal(t, "#84b6eb", labels[2].Color)
 	assert.Empty(t, labels[2].Description)
 }
+
+func TestErrTemplateLoad_IsErrTemplateLoad(t *testing.T) {
+	// The IsErrTemplateLoad helper must correctly identify the typed error
+	// so callers can branch on it (e.g. to render a "labels failed to load" UI).
+	original := ErrTemplateLoad{TemplateFile: "bad.yaml", OriginalError: assert.AnError}
+	assert.True(t, IsErrTemplateLoad(original))
+	assert.False(t, IsErrTemplateLoad(assert.AnError))
+	assert.False(t, IsErrTemplateLoad(nil))
+}
+
+func TestErrTemplateLoad_Error(t *testing.T) {
+	// The message must include the file name and the underlying error so
+	// operators can diagnose the bad template file from logs.
+	err := ErrTemplateLoad{TemplateFile: "missing.yaml", OriginalError: assert.AnError}
+	msg := err.Error()
+	assert.Contains(t, msg, "missing.yaml")
+	assert.Contains(t, msg, assert.AnError.Error())
+}
+
+func TestYamlParser_Invalid(t *testing.T) {
+	t.Run("malformed yaml", func(t *testing.T) {
+		_, err := parseYamlFormat("bad.yaml", []byte("labels: : :"))
+		require.Error(t, err)
+		// A yaml syntax error is propagated as-is, not wrapped in ErrTemplateLoad.
+		assert.False(t, IsErrTemplateLoad(err))
+	})
+
+	t.Run("missing name", func(t *testing.T) {
+		_, err := parseYamlFormat("no-name.yaml", []byte(`labels:
+  - color: "#ff0000"
+`))
+		require.Error(t, err)
+		assert.True(t, IsErrTemplateLoad(err))
+		assert.Contains(t, err.Error(), "name and color are required")
+	})
+
+	t.Run("missing color", func(t *testing.T) {
+		_, err := parseYamlFormat("no-color.yaml", []byte(`labels:
+  - name: bug
+`))
+		require.Error(t, err)
+		assert.True(t, IsErrTemplateLoad(err))
+		assert.Contains(t, err.Error(), "name and color are required")
+	})
+
+	t.Run("bad color", func(t *testing.T) {
+		_, err := parseYamlFormat("bad-color.yaml", []byte(`labels:
+  - name: bug
+    color: "not-a-color"
+`))
+		require.Error(t, err)
+		assert.True(t, IsErrTemplateLoad(err))
+		assert.Contains(t, err.Error(), "bad HTML color code")
+		assert.Contains(t, err.Error(), "not-a-color")
+	})
+
+	t.Run("color is trimmed", func(t *testing.T) {
+		// The parser trims surrounding whitespace from the color before validation.
+		labels, err := parseYamlFormat("ok.yaml", []byte(`labels:
+  - name: bug
+    color: "  #ff0000  "
+`))
+		require.NoError(t, err)
+		require.Len(t, labels, 1)
+		assert.Equal(t, "#ff0000", labels[0].Color)
+	})
+}
+
+func TestLegacyParser_Invalid(t *testing.T) {
+	t.Run("malformed line", func(t *testing.T) {
+		// A line without a space between color and name is malformed.
+		_, err := parseLegacyFormat("bad.txt", []byte("#ff0000no-space"))
+		require.Error(t, err)
+		assert.True(t, IsErrTemplateLoad(err))
+		assert.Contains(t, err.Error(), "malformed")
+	})
+
+	t.Run("bad color", func(t *testing.T) {
+		// "not-a-color" is not a valid HTML color, so the parser must reject it.
+		_, err := parseLegacyFormat("bad-color.txt", []byte("not-a-color name"))
+		require.Error(t, err)
+		assert.True(t, IsErrTemplateLoad(err))
+		assert.Contains(t, err.Error(), "bad HTML color code")
+	})
+}
+
+func TestLoadTemplateDescription_PropagatesError(t *testing.T) {
+	// LoadTemplateDescription is a public helper that joins label names with
+	// commas. It must not silently swallow errors from LoadTemplateFile.
+	_, err := LoadTemplateDescription("does-not-exist.yaml")
+	require.Error(t, err)
+	assert.True(t, IsErrTemplateLoad(err))
+}
