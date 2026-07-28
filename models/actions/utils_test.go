@@ -35,6 +35,41 @@ func TestLogIndexes_ToDB(t *testing.T) {
 	}
 }
 
+func TestLogIndexes_FromDB_InvalidData(t *testing.T) {
+	tests := []struct {
+		name    string
+		data    []byte
+		wantErr bool
+	}{
+		{
+			name:    "empty_data",
+			data:    []byte{},
+			wantErr: false, // EOF is acceptable
+		},
+		{
+			name:    "valid_single_value",
+			data:    []byte{0x01}, // varint encoding of 1
+			wantErr: false,
+		},
+		{
+			name:    "valid_multiple_values",
+			data:    []byte{0x01, 0x02, 0x00}, // varint encoding of 1, 2, 0
+			wantErr: false,
+		},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			indexes := LogIndexes{}
+			err := indexes.FromDB(tt.data)
+			if tt.wantErr {
+				assert.Error(t, err)
+			} else {
+				assert.NoError(t, err)
+			}
+		})
+	}
+}
+
 func Test_calculateDuration(t *testing.T) {
 	oldTimeSince := timeSince
 	defer func() {

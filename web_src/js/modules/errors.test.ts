@@ -46,3 +46,46 @@ test('processWindowErrorEvent falls back to message without stack', () => {
   expect(msgText).toContain('JavaScript error: script error');
   expect(msgText).toContain('@ 5:10');
 });
+
+test('errorMessage extracts message from various error types', () => {
+  const {errorMessage, errorName} = require('./errors.ts');
+  expect(errorMessage(new Error('test error'))).toBe('test error');
+  expect(errorMessage({message: 'object message'})).toBe('object message');
+  expect(errorMessage('string error')).toBe('string error');
+  expect(errorMessage(null)).toBe('null');
+  expect(errorMessage(undefined)).toBe('undefined');
+  expect(errorName(new Error('test'))).toBe('Error');
+  expect(errorName({name: 'CustomError'})).toBe('CustomError');
+  expect(errorName({})).toBe('');
+});
+
+test('processWindowErrorEvent filters extension errors', () => {
+  const {processWindowErrorEvent: procEvent} = require('./errors.ts');
+  const error = new Error('extension error');
+  error.stack = 'Error: extension error\n    at chrome-extension://abc/content.js:1:1';
+  procEvent({
+    error,
+    type: 'error',
+    filename: 'chrome-extension://abc/content.js',
+  } as ErrorEvent & PromiseRejectionEvent);
+  // Should not show any error message for extension errors
+  expect(document.querySelectorAll('.js-global-error').length).toBe(0);
+});
+
+test('showGlobalErrorMessage with different message types', () => {
+  showGlobalErrorMessage('warning message', 'warning');
+  showGlobalErrorMessage('info message', 'info');
+
+  const allMessages = document.body.innerHTML;
+  expect(allMessages).toContain('warning message');
+  expect(allMessages).toContain('info message');
+  expect(allMessages).toContain('ui warning message');
+  expect(allMessages).toContain('ui info message');
+});
+
+test('processWindowErrorEvent handles promise rejection', () => {
+  const error = new Error('async error');
+  error.stack = `Error: async error\n    at ${window.location.origin}/assets/js/index.js:1:1`;
+  processWindowErrorEvent({error, reason: error, type: 'unhandledrejection'} as ErrorEvent & PromiseRejectionEvent);
+  expect(document.querySelector('.js-global-error summary')!.textContent).toContain('JavaScript promise rejection: async error');
+});
