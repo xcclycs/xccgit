@@ -82,3 +82,55 @@ func TestParseConaninfo(t *testing.T) {
 		info.Environment,
 	)
 }
+
+func TestParseConaninfo_InvalidInput(t *testing.T) {
+	_, err := ParseConaninfo(strings.NewReader("this is not a valid conaninfo"))
+	assert.Error(t, err)
+}
+
+func TestParseConaninfo_EmptyInput(t *testing.T) {
+	info, err := ParseConaninfo(strings.NewReader(""))
+	assert.NoError(t, err)
+	assert.NotNil(t, info)
+	assert.Nil(t, info.Settings)
+	assert.Nil(t, info.Requires)
+}
+
+func TestParseConaninfo_EmptySection(t *testing.T) {
+	content := `[settings]
+[requires]
+    fmt/7.1.3
+`
+	info, err := ParseConaninfo(strings.NewReader(content))
+	assert.NoError(t, err)
+	assert.Nil(t, info.Settings) // empty section is skipped
+	assert.Equal(t, []string{"fmt/7.1.3"}, info.Requires)
+}
+
+func TestParseConaninfo_MalformedKeyValue(t *testing.T) {
+	content := `[settings]
+    arch=x86_64
+    invalid_line
+    =novalue
+    nokey=
+[options]
+    shared=True
+`
+	info, err := ParseConaninfo(strings.NewReader(content))
+	assert.NoError(t, err)
+	assert.Equal(t, map[string]string{"arch": "x86_64"}, info.Settings)
+	assert.Equal(t, map[string]string{"shared": "True"}, info.Options)
+}
+
+func TestParseConaninfo_EnvArrayValue(t *testing.T) {
+	content := `[env]
+    PATH=[/usr/bin,/usr/local/bin]
+    CC=gcc
+`
+	info, err := ParseConaninfo(strings.NewReader(content))
+	assert.NoError(t, err)
+	assert.Equal(t, map[string][]string{
+		"PATH": {"[/usr/bin", "/usr/local/bin]"},
+		"CC":   {"gcc"},
+	}, info.Environment)
+}
