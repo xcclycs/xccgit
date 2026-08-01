@@ -6,6 +6,7 @@ package forms
 import (
 	"testing"
 
+	issues_model "gitea.dev/models/issues"
 	"gitea.dev/modules/json"
 
 	"github.com/stretchr/testify/assert"
@@ -38,6 +39,27 @@ func TestSubmitReviewForm_IsEmpty(t *testing.T) {
 
 	for _, v := range cases {
 		assert.Equal(t, v.expected, v.form.HasEmptyContent())
+	}
+}
+
+func TestSubmitReviewForm_ReviewType(t *testing.T) {
+	cases := []struct {
+		form     SubmitReviewForm
+		expected issues_model.ReviewType
+	}{
+		{SubmitReviewForm{Type: "approve"}, issues_model.ReviewTypeApprove},
+		{SubmitReviewForm{Type: "comment"}, issues_model.ReviewTypeComment},
+		{SubmitReviewForm{Type: "reject"}, issues_model.ReviewTypeReject},
+		{SubmitReviewForm{Type: ""}, issues_model.ReviewTypeComment},
+		{SubmitReviewForm{Type: "unknown"}, issues_model.ReviewTypeUnknown},
+		{SubmitReviewForm{Type: "APPROVE"}, issues_model.ReviewTypeUnknown},
+		{SubmitReviewForm{Type: "Reject"}, issues_model.ReviewTypeUnknown},
+	}
+
+	for _, v := range cases {
+		t.Run(v.form.Type, func(t *testing.T) {
+			assert.Equal(t, v.expected, v.form.ReviewType())
+		})
 	}
 }
 
