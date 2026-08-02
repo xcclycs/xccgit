@@ -11,6 +11,7 @@ import (
 	"gitea.dev/modules/setting"
 
 	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func createTestCache() {
@@ -123,4 +124,51 @@ func TestGetInt64(t *testing.T) {
 	assert.NoError(t, err)
 	assert.EqualValues(t, 100, data)
 	Remove("key")
+}
+
+func TestStringCache_PutGetJSON(t *testing.T) {
+	sc, err := NewStringCache(setting.Cache{Adapter: "memory", TTL: time.Minute})
+	require.NoError(t, err)
+
+	type testData struct {
+		Name  string `json:"name"`
+		Value int    `json:"value"`
+	}
+
+	// Put and Get JSON value
+	err = sc.PutJSON("json_key", &testData{Name: "test", Value: 42}, 60)
+	require.NoError(t, err)
+
+	var result testData
+	exist, getErr := sc.GetJSON("json_key", &result)
+	assert.True(t, exist)
+	assert.Nil(t, getErr)
+	assert.Equal(t, "test", result.Name)
+	assert.Equal(t, 42, result.Value)
+}
+
+func TestStringCache_PutGetJSON_CachedError(t *testing.T) {
+	sc, err := NewStringCache(setting.Cache{Adapter: "memory", TTL: time.Minute})
+	require.NoError(t, err)
+
+	// Store an error in cache
+	err = sc.PutJSON("err_key", errors.New("something went wrong"), 60)
+	require.NoError(t, err)
+
+	var result map[string]any
+	exist, getErr := sc.GetJSON("err_key", &result)
+	assert.True(t, exist)
+	assert.NotNil(t, getErr)
+	assert.Error(t, getErr.ToError())
+	assert.Contains(t, getErr.ToError().Error(), "something went wrong")
+}
+
+func TestStringCache_GetJSON_Missing(t *testing.T) {
+	sc, err := NewStringCache(setting.Cache{Adapter: "memory", TTL: time.Minute})
+	require.NoError(t, err)
+
+	var result map[string]any
+	exist, getErr := sc.GetJSON("nonexist", &result)
+	assert.False(t, exist)
+	assert.Nil(t, getErr)
 }
