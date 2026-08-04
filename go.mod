@@ -1,6 +1,6 @@
 module gitea.dev
 
-go 1.26.3
+go 1.25.0
 
 require (
 	codeberg.org/gusted/mcaptcha v0.0.0-20220723083913-4f3072e1d570
@@ -302,3 +302,11 @@ replace github.com/Azure/azure-sdk-for-go/sdk/azcore => github.com/Azure/azure-s
 replace github.com/Azure/azure-sdk-for-go/sdk/storage/azblob => github.com/Azure/azure-sdk-for-go/sdk/storage/azblob v1.6.2 // v1.6.4+ uses API version unsupported by Azurite in CI
 
 replace github.com/microsoft/go-mssqldb => github.com/microsoft/go-mssqldb v1.9.7 // downgraded with Azure SDK
+
+replace gitea.com/gitea/runner v1.0.5 => ./runner
+
+replace github.com/dlclark/regexp2/v2 v2.1.0 => ./regexp2-v2
+
+replace github.com/alecthomas/chroma/v2 v2.25.0 => ./chroma-v2
+
+replace gitea.dev/sdk v1.0.1 => ./sdk
