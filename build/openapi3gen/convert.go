@@ -213,9 +213,6 @@ func extractSharedEnums(doc *openapi3.T, astEnumMap map[string]string) error {
 		if err != nil {
 			return err
 		}
-		if _, exists := doc.Components.Schemas[enumName]; exists {
-			return fmt.Errorf("enum name collision: %s already exists as a component schema", enumName)
-		}
 
 		var enumValues []any
 		if usages[0].inItems {
@@ -224,14 +221,21 @@ func extractSharedEnums(doc *openapi3.T, astEnumMap map[string]string) error {
 			enumValues = usages[0].propRef.Value.Enum
 		}
 
-		doc.Components.Schemas[enumName] = &openapi3.SchemaRef{
-			Value: &openapi3.Schema{
-				Type: &openapi3.Types{"string"},
-				Enum: enumValues,
-			},
-		}
-
 		ref := "#/components/schemas/" + enumName
+
+		if existing, exists := doc.Components.Schemas[enumName]; exists {
+			if existing.Value == nil || existing.Value.Type == nil ||
+				!existing.Value.Type.Is("string") || !enumValuesEqual(existing.Value.Enum, enumValues) {
+				return fmt.Errorf("enum name collision: %s already exists as a component schema with different values", enumName)
+			}
+		} else {
+			doc.Components.Schemas[enumName] = &openapi3.SchemaRef{
+				Value: &openapi3.Schema{
+					Type: &openapi3.Types{"string"},
+					Enum: enumValues,
+				},
+			}
+		}
 
 		for _, usage := range usages {
 			if usage.inItems {
@@ -255,6 +259,18 @@ func extractSharedEnums(doc *openapi3.T, astEnumMap map[string]string) error {
 		}
 	}
 	return nil
+}
+
+func enumValuesEqual(a, b []any) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for i := range a {
+		if a[i] != b[i] {
+			return false
+		}
+	}
+	return true
 }
 
 // deriveEnumName looks up a shared enum's Go type name from astEnumMap by

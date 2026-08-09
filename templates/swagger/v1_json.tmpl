@@ -5027,11 +5027,22 @@
           "200": {
             "description": "SearchResults of a successful search",
             "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/responses/notFound"
+              "type": "object",
+              "properties": {
+                "ok": {
+                  "type": "boolean"
+                },
+                "data": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/definitions/Team"
+                  }
+                }
               }
             }
+          },
+          "404": {
+            "$ref": "#/responses/notFound"
           }
         }
       }

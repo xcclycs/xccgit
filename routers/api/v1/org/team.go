@@ -784,7 +784,7 @@ func SearchTeam(ctx *context.APIContext) {
 	//   type: integer
 	// responses:
 	//   "200":
-	//     description: "SearchResults of a successful search"
+	//     description: SearchResults of a successful search
 	//     schema:
 	//       type: object
 	//       properties:
