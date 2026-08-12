@@ -3,7 +3,101 @@
 
 package commitstatus
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/stretchr/testify/assert"
+)
+
+func TestIsMethods(t *testing.T) {
+	tests := []struct {
+		state   CommitStatusState
+		pending bool
+		success bool
+		err     bool
+		failure bool
+		warning bool
+		skipped bool
+	}{
+		{CommitStatusPending, true, false, false, false, false, false},
+		{CommitStatusSuccess, false, true, false, false, false, false},
+		{CommitStatusError, false, false, true, false, false, false},
+		{CommitStatusFailure, false, false, false, true, false, false},
+		{CommitStatusWarning, false, false, false, false, true, false},
+		{CommitStatusSkipped, false, false, false, false, false, true},
+		{CommitStatusState("unknown"), false, false, false, false, false, false},
+	}
+
+	for _, tt := range tests {
+		t.Run(string(tt.state), func(t *testing.T) {
+			assert.Equal(t, tt.pending, tt.state.IsPending())
+			assert.Equal(t, tt.success, tt.state.IsSuccess())
+			assert.Equal(t, tt.err, tt.state.IsError())
+			assert.Equal(t, tt.failure, tt.state.IsFailure())
+			assert.Equal(t, tt.warning, tt.state.IsWarning())
+			assert.Equal(t, tt.skipped, tt.state.IsSkipped())
+		})
+	}
+}
+
+func TestCommitStatusStateString(t *testing.T) {
+	assert.Equal(t, "pending", CommitStatusPending.String())
+	assert.Equal(t, "success", CommitStatusSuccess.String())
+	assert.Equal(t, "error", CommitStatusError.String())
+	assert.Equal(t, "failure", CommitStatusFailure.String())
+	assert.Equal(t, "warning", CommitStatusWarning.String())
+	assert.Equal(t, "skipped", CommitStatusSkipped.String())
+}
+
+func TestCombineWithSkipped(t *testing.T) {
+	tests := []struct {
+		name     string
+		states   CommitStatusStates
+		expected CommitStatusState
+	}{
+		{
+			name:     "success and skipped",
+			states:   CommitStatusStates{CommitStatusSuccess, CommitStatusSkipped},
+			expected: CommitStatusSuccess,
+		},
+		{
+			name:     "skipped and pending",
+			states:   CommitStatusStates{CommitStatusSkipped, CommitStatusPending},
+			expected: CommitStatusPending,
+		},
+		{
+			name:     "skipped and error",
+			states:   CommitStatusStates{CommitStatusSkipped, CommitStatusError},
+			expected: CommitStatusFailure,
+		},
+		{
+			name:     "skipped and failure",
+			states:   CommitStatusStates{CommitStatusSkipped, CommitStatusFailure},
+			expected: CommitStatusFailure,
+		},
+		{
+			name:     "skipped and warning",
+			states:   CommitStatusStates{CommitStatusSkipped, CommitStatusWarning},
+			expected: CommitStatusFailure,
+		},
+		{
+			name:     "all success and skipped mixed",
+			states:   CommitStatusStates{CommitStatusSuccess, CommitStatusSkipped, CommitStatusSuccess},
+			expected: CommitStatusSuccess,
+		},
+		{
+			name:     "skipped only",
+			states:   CommitStatusStates{CommitStatusSkipped},
+			expected: CommitStatusSuccess,
+		},
+	}
+
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.expected, tt.states.Combine())
+		})
+	}
+}
 
 func TestCombine(t *testing.T) {
 	tests := []struct {
