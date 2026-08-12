@@ -15,7 +15,6 @@ import (
 
 	"gitea.com/gitea/runner/act/common/git"
 	"gitea.com/gitea/runner/act/model"
-
 	"github.com/stretchr/testify/require"
 )
 

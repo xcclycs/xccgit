@@ -13,7 +13,6 @@ import (
 	"path/filepath"
 
 	"gitea.com/gitea/runner/act/common"
-
 	"github.com/moby/go-archive"
 	"github.com/moby/go-archive/compression"
 	"github.com/moby/moby/client"

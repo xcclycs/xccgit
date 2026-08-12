@@ -21,10 +21,9 @@ import (
 	"strconv"
 	"strings"
 
+	"dario.cat/mergo"
 	"gitea.com/gitea/runner/act/common"
 	"gitea.com/gitea/runner/act/filecollector"
-
-	"dario.cat/mergo"
 	"github.com/Masterminds/semver"
 	cerrdefs "github.com/containerd/errdefs"
 	"github.com/docker/cli/cli/compose/loader"

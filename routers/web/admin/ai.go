@@ -21,7 +21,7 @@ import (
 )
 
 const (
-	tplAdminAI      templates.TplName = "admin/ai"
+	tplAdminAI       templates.TplName = "admin/ai"
 	tplAdminAIPreset templates.TplName = "admin/ai_preset"
 )
 
@@ -254,4 +254,3 @@ func AllocatePort() (int, error) {
 	}
 	return 0, fmt.Errorf("no available port found")
 }
-

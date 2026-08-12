@@ -12,8 +12,8 @@ import (
 	"strings"
 	"time"
 
-	ai_model "gitea.dev/models/ai"
 	activities_model "gitea.dev/models/activities"
+	ai_model "gitea.dev/models/ai"
 	repo_model "gitea.dev/models/repo"
 	user_model "gitea.dev/models/user"
 	"gitea.dev/modules/gitrepo"
@@ -231,7 +231,7 @@ func (m *MiscUtils) MarkdownEditorGeneral(owner *user_model.User) *MarkdownEdito
 }
 
 // GetEffectiveAI returns the effective AI API setting as JS-safe template.HTML
-func (m *MiscUtils) GetEffectiveAI(userID int64, repoID int64) template.HTML {
+func (m *MiscUtils) GetEffectiveAI(userID, repoID int64) template.HTML {
 	effective, err := ai_model.GetEffectiveAPISettings(m.ctx, userID, repoID)
 	if err != nil || len(effective) == 0 {
 		return template.HTML(`{"apiKey": "", "baseUrl": "", "model": ""}`)

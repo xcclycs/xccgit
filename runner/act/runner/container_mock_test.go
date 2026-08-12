@@ -10,7 +10,6 @@ import (
 
 	"gitea.com/gitea/runner/act/common"
 	"gitea.com/gitea/runner/act/container"
-
 	"github.com/stretchr/testify/mock"
 )
 

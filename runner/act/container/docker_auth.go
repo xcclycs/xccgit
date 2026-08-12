@@ -10,7 +10,6 @@ import (
 	"context"
 
 	"gitea.com/gitea/runner/act/common"
-
 	"github.com/distribution/reference"
 	"github.com/docker/cli/cli/config"
 	"github.com/moby/moby/api/types/registry"

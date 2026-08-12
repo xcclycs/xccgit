@@ -14,21 +14,21 @@ import (
 
 // AIInstance represents a Docker-based AI instance (openclaw, opencode, etc.)
 type AIInstance struct {
-	ID            int64                  `xorm:"pk autoincr"`
-	UserID        int64                  `xorm:"index"` // owner
-	Name          string                 `xorm:"varchar(255)"`
-	Image         string                 `xorm:"varchar(512)"` // Docker image
-	RepoID        int64                  `xorm:"index"`        // linked repo, 0=none
-	Branch        string                 `xorm:"varchar(255)"` // git branch to sync
-	ContainerPort int                     // internal container port
-	HostPort      int                     // auto-assigned host port
-	ContainerID   string                 `xorm:"varchar(128)"` // Docker container ID
-	Status        string                 `xorm:"varchar(32)"`  // running, stopped, error
-	EnvVars       string                 `xorm:"text"`         // JSON extra env vars
-	UsePreset     bool                   // whether using admin preset
-	PresetName    string                 `xorm:"varchar(255)"` // admin preset name
-	Created       timeutil.TimeStamp     `xorm:"created"`
-	Updated       timeutil.TimeStamp     `xorm:"updated"`
+	ID            int64              `xorm:"pk autoincr"`
+	UserID        int64              `xorm:"index"` // owner
+	Name          string             `xorm:"varchar(255)"`
+	Image         string             `xorm:"varchar(512)"` // Docker image
+	RepoID        int64              `xorm:"index"`        // linked repo, 0=none
+	Branch        string             `xorm:"varchar(255)"` // git branch to sync
+	ContainerPort int                // internal container port
+	HostPort      int                // auto-assigned host port
+	ContainerID   string             `xorm:"varchar(128)"` // Docker container ID
+	Status        string             `xorm:"varchar(32)"`  // running, stopped, error
+	EnvVars       string             `xorm:"text"`         // JSON extra env vars
+	UsePreset     bool               // whether using admin preset
+	PresetName    string             `xorm:"varchar(255)"` // admin preset name
+	Created       timeutil.TimeStamp `xorm:"created"`
+	Updated       timeutil.TimeStamp `xorm:"updated"`
 }
 
 func init() {
@@ -42,10 +42,10 @@ func (i *AIInstance) TableName() string {
 
 // AIPreset is an admin-defined template for AI instances
 type AIPreset struct {
-	ID            int64              `xorm:"pk autoincr"`
-	Name          string             `xorm:"varchar(255) unique"`
-	Description   string             `xorm:"text"`
-	Image         string             `xorm:"varchar(512)"`
+	ID            int64  `xorm:"pk autoincr"`
+	Name          string `xorm:"varchar(255) unique"`
+	Description   string `xorm:"text"`
+	Image         string `xorm:"varchar(512)"`
 	ContainerPort int
 	EnvVars       string             `xorm:"text"` // JSON env vars
 	Created       timeutil.TimeStamp `xorm:"created"`

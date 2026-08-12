@@ -13,7 +13,6 @@ import (
 	"strings"
 
 	"gitea.com/gitea/runner/act/model"
-
 	"github.com/rhysd/actionlint"
 )
 

@@ -24,7 +24,7 @@ func makePipe(timeout time.Duration, acceptUnknown bool) (client net.Conn, wrapp
 	client, server = net.Pipe()
 	wrapped = NewConn(server, timeout)
 	wrapped.acceptUnknown = acceptUnknown
-	return
+	return client, wrapped
 }
 
 // --- V1 tests ---
@@ -173,7 +173,7 @@ func TestV1ShortHeader(t *testing.T) {
 // --- V2 tests ---
 
 // buildV2Header constructs a V2 proxy protocol header.
-func buildV2Header(versionCmd byte, familyProto byte, addrLen uint16, addr []byte) []byte {
+func buildV2Header(versionCmd, familyProto byte, addrLen uint16, addr []byte) []byte {
 	var buf bytes.Buffer
 	buf.Write(v2Prefix)
 	buf.WriteByte(versionCmd)
@@ -183,7 +183,7 @@ func buildV2Header(versionCmd byte, familyProto byte, addrLen uint16, addr []byt
 	return buf.Bytes()
 }
 
-func appendAddrIPPort(buf []byte, remoteIP []byte, localIP []byte, remotePort, localPort uint16) []byte {
+func appendAddrIPPort(buf, remoteIP, localIP []byte, remotePort, localPort uint16) []byte {
 	buf = append(buf, remoteIP...)
 	buf = append(buf, localIP...)
 	var tmp [2]byte

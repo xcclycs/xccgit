@@ -10,7 +10,6 @@ import (
 	"context"
 
 	"gitea.com/gitea/runner/act/common"
-
 	"github.com/moby/moby/client"
 )
 
