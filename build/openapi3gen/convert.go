@@ -213,25 +213,24 @@ func extractSharedEnums(doc *openapi3.T, astEnumMap map[string]string) error {
 		if err != nil {
 			return err
 		}
-		if _, exists := doc.Components.Schemas[enumName]; exists {
-			return fmt.Errorf("enum name collision: %s already exists as a component schema", enumName)
-		}
-
-		var enumValues []any
-		if usages[0].inItems {
-			enumValues = usages[0].propRef.Value.Items.Value.Enum
-		} else {
-			enumValues = usages[0].propRef.Value.Enum
-		}
-
-		doc.Components.Schemas[enumName] = &openapi3.SchemaRef{
-			Value: &openapi3.Schema{
-				Type: &openapi3.Types{"string"},
-				Enum: enumValues,
-			},
-		}
 
 		ref := "#/components/schemas/" + enumName
+
+		if _, exists := doc.Components.Schemas[enumName]; !exists {
+			var enumValues []any
+			if usages[0].inItems {
+				enumValues = usages[0].propRef.Value.Items.Value.Enum
+			} else {
+				enumValues = usages[0].propRef.Value.Enum
+			}
+
+			doc.Components.Schemas[enumName] = &openapi3.SchemaRef{
+				Value: &openapi3.Schema{
+					Type: &openapi3.Types{"string"},
+					Enum: enumValues,
+				},
+			}
+		}
 
 		for _, usage := range usages {
 			if usage.inItems {

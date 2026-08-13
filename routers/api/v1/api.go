@@ -1443,8 +1443,8 @@ func Routes() *web.Router {
 				m.Combo("/file-contents", reqRepoReader(unit.TypeCode), context.ReferencesGitRepo()).
 					Get(repo.GetFileContentsGet).
 					Post(bind(api.GetFilesOptions{}), repo.GetFileContentsPost) // the POST method requires "write" permission, so we also support "GET" method above
-				m.Get("/signing-key.gpg", misc.SigningKeyGPG)
-				m.Get("/signing-key.pub", misc.SigningKeySSH)
+				m.Get("/signing-key.gpg", misc.SigningKeyGPGRepo)
+				m.Get("/signing-key.pub", misc.SigningKeySSHRepo)
 				m.Group("/topics", func() {
 					m.Combo("").Get(repo.ListTopics).
 						Put(reqToken(), reqAdmin(), bind(api.RepoTopicOptions{}), repo.UpdateTopics)

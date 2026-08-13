@@ -38,7 +38,11 @@ func SigningKeyGPG(ctx *context.APIContext) {
 	//     description: "GPG armored public key"
 	//     schema:
 	//       type: string
+	getSigningKey(ctx, git.SigningKeyFormatOpenPGP)
+}
 
+// SigningKeyGPGRepo returns the public key of the default signing key for a given repository
+func SigningKeyGPGRepo(ctx *context.APIContext) {
 	// swagger:operation GET /repos/{owner}/{repo}/signing-key.gpg repository repoSigningKey
 	// ---
 	// summary: Get signing-key.gpg for given repository
@@ -75,7 +79,11 @@ func SigningKeySSH(ctx *context.APIContext) {
 	//     description: "ssh public key"
 	//     schema:
 	//       type: string
+	getSigningKey(ctx, git.SigningKeyFormatSSH)
+}
 
+// SigningKeySSHRepo returns the public key of the default signing key for a given repository
+func SigningKeySSHRepo(ctx *context.APIContext) {
 	// swagger:operation GET /repos/{owner}/{repo}/signing-key.pub repository repoSigningKeySSH
 	// ---
 	// summary: Get signing-key.pub for given repository

@@ -1,5 +1,7 @@
 {
   "info": {
+    "title": "Gitea API",
+    "description": "This is the Gitea API.",
     "version": "{{.SwaggerAppVer}}"
   },
   "basePath": "{{.SwaggerAppSubUrl}}/api/v1"

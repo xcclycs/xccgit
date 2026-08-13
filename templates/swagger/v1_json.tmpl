@@ -4,9 +4,11 @@
     "license": {
       "name": "MIT",
       "url": "http://opensource.org/licenses/MIT"
-    }
+    },
+    "title": "Gitea API",
+    "description": "This is the Gitea API."
   },
-  "basePath": "{{.SwaggerAppSubUrl}}/api/v1",
+  "basePath": "/{{.SwaggerAppSubUrl}}/api/v1",
   "paths": {
     "/packages/{owner}": {
       "get": {
@@ -2087,26 +2089,11 @@
           "miscellaneous"
         ],
         "operationId": "getSigningKey",
-        "summary": "Get signing-key.gpg for given repository",
+        "summary": "Get default signing-key.gpg",
         "produces": [
           "text/plain"
         ],
-        "parameters": [
-          {
-            "name": "owner",
-            "in": "path",
-            "description": "owner of the repo",
-            "type": "string",
-            "required": true
-          },
-          {
-            "name": "repo",
-            "in": "path",
-            "description": "name of the repo",
-            "type": "string",
-            "required": true
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "GPG armored public key",
@@ -2123,26 +2110,11 @@
           "miscellaneous"
         ],
         "operationId": "getSigningKeySSH",
-        "summary": "Get signing-key.pub for given repository",
+        "summary": "Get default signing-key.pub",
         "produces": [
           "text/plain"
         ],
-        "parameters": [
-          {
-            "name": "owner",
-            "in": "path",
-            "description": "owner of the repo",
-            "type": "string",
-            "required": true
-          },
-          {
-            "name": "repo",
-            "in": "path",
-            "description": "name of the repo",
-            "type": "string",
-            "required": true
-          }
-        ],
+        "parameters": [],
         "responses": {
           "200": {
             "description": "ssh public key",
@@ -5027,10 +4999,7 @@
           "200": {
             "description": "SearchResults of a successful search",
             "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/responses/notFound"
-              }
+              "$ref": "#/definitions/SearchResults"
             }
           }
         }
@@ -7009,10 +6978,7 @@
           "200": {
             "description": "SearchResults of a successful search",
             "schema": {
-              "type": "array",
-              "items": {
-                "$ref": "#/definitions/User"
-              }
+              "$ref": "#/definitions/SearchResults"
             }
           }
         }
@@ -9689,7 +9655,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "\"The name of the commit/branch/tag. Default to the repository’s default branch\"",
+            "description": "\"The name of the commit/branch/tag. Default to the repository\u2019s default branch\"",
             "type": "string",
             "required": false
           }
@@ -9736,7 +9702,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "\"The name of the commit/branch/tag. Default to the repository’s default branch\"",
+            "description": "\"The name of the commit/branch/tag. Default to the repository\u2019s default branch\"",
             "type": "string",
             "required": false
           }
@@ -9829,7 +9795,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "\"The name of the commit/branch/tag. Default to the repository’s default branch.\"",
+            "description": "\"The name of the commit/branch/tag. Default to the repository\u2019s default branch.\"",
             "type": "string",
             "required": false
           }
@@ -9924,7 +9890,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "\"The name of the commit/branch/tag. Default to the repository’s default branch.\"",
+            "description": "\"The name of the commit/branch/tag. Default to the repository\u2019s default branch.\"",
             "type": "string",
             "required": false
           }
@@ -10164,7 +10130,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "\"The name of the commit/branch/tag. Default to the repository’s default branch.\"",
+            "description": "\"The name of the commit/branch/tag. Default to the repository\u2019s default branch.\"",
             "type": "string",
             "required": false
           }
@@ -10215,7 +10181,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "the name of the commit/branch/tag, default to the repository’s default branch.",
+            "description": "the name of the commit/branch/tag, default to the repository\u2019s default branch.",
             "type": "string",
             "required": false
           },
@@ -10266,7 +10232,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "\"The name of the commit/branch/tag. Default to the repository’s default branch.\"",
+            "description": "\"The name of the commit/branch/tag. Default to the repository\u2019s default branch.\"",
             "type": "string",
             "required": false
           },
@@ -10315,7 +10281,7 @@
           {
             "name": "ref",
             "in": "query",
-            "description": "\"The name of the commit/branch/tag. Default to the repository’s default branch.\"",
+            "description": "\"The name of the commit/branch/tag. Default to the repository\u2019s default branch.\"",
             "type": "string",
             "required": false
           },
@@ -21362,6 +21328,78 @@
           },
           "404": {
             "$ref": "#/responses/notFound"
+          }
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/signing-key.gpg": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "operationId": "repoSigningKey",
+        "summary": "Get signing-key.gpg for given repository",
+        "produces": [
+          "text/plain"
+        ],
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "path",
+            "description": "owner of the repo",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "description": "name of the repo",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "GPG armored public key",
+            "schema": {
+              "type": "string"
+            }
+          }
+        }
+      }
+    },
+    "/repos/{owner}/{repo}/signing-key.pub": {
+      "get": {
+        "tags": [
+          "repository"
+        ],
+        "operationId": "repoSigningKeySSH",
+        "summary": "Get signing-key.pub for given repository",
+        "produces": [
+          "text/plain"
+        ],
+        "parameters": [
+          {
+            "name": "owner",
+            "in": "path",
+            "description": "owner of the repo",
+            "type": "string",
+            "required": true
+          },
+          {
+            "name": "repo",
+            "in": "path",
+            "description": "name of the repo",
+            "type": "string",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "ssh public key",
+            "schema": {
+              "type": "string"
+            }
           }
         }
       }

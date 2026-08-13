@@ -786,14 +786,7 @@ func SearchTeam(ctx *context.APIContext) {
 	//   "200":
 	//     description: "SearchResults of a successful search"
 	//     schema:
-	//       type: object
-	//       properties:
-	//         ok:
-	//           type: boolean
-	//         data:
-	//           type: array
-	//           items:
-	//             "$ref": "#/definitions/Team"
+	//       "$ref": "#/definitions/SearchResults"
 	//   "404":
 	//     "$ref": "#/responses/notFound"
 
