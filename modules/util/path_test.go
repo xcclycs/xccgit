@@ -298,3 +298,34 @@ func TestReadWriteRegularPathFile(t *testing.T) {
 		assertFileContent(rootDir+"/real-dir/real-file", "changed-content")
 	})
 }
+
+func TestIsCommonHiddenFileName(t *testing.T) {
+	hidden := []string{
+		".hidden",
+		".git",
+		".DS_Store",
+		"Thumbs.db",
+		"thumbs.db",
+		"Desktop.ini",
+		"desktop.ini",
+		"",
+	}
+	for _, name := range hidden {
+		assert.True(t, IsCommonHiddenFileName(name), "%q should be hidden", name)
+	}
+
+	visible := []string{
+		"README.md",
+		"main.go",
+		"data.json",
+		"src",
+		"images",
+		"T",
+		"D",
+		"t",
+		"d",
+	}
+	for _, name := range visible {
+		assert.False(t, IsCommonHiddenFileName(name), "%q should not be hidden", name)
+	}
+}

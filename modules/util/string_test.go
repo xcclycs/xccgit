@@ -50,3 +50,50 @@ func TestSplitTrimSpace(t *testing.T) {
 	assert.Equal(t, []string{"a", "b", "c"}, SplitTrimSpace("a\nb\nc", "\n"))
 	assert.Equal(t, []string{"a", "b"}, SplitTrimSpace("\r\na\n\r\nb\n\n", "\n"))
 }
+
+func TestAsciiEqualFold(t *testing.T) {
+	tests := []struct {
+		name string
+		s, t string
+		want bool
+	}{
+		{"both empty", "", "", true},
+		{"same string", "hello", "hello", true},
+		{"single char upper lower", "A", "a", true},
+		{"single char lower upper", "a", "A", true},
+		{"all upper vs all lower", "HELLO", "hello", true},
+		{"mixed case equal", "HeLLo", "hEllO", true},
+		{"different lengths", "abc", "ab", false},
+		{"different lengths reverse", "ab", "abc", false},
+		{"same length different content", "abc", "abd", false},
+		{"non-letter chars unchanged", "hello-123_WORLD", "HELLO-123_world", true},
+		{"numbers differ", "abc1", "abc2", false},
+		{"symbols differ", "a!b", "a@b", false},
+		{"unicode not folded", "é", "É", false},
+		{"extended ascii not folded", "ñ", "Ñ", false},
+		{"space sensitive", "a b", "ab", false},
+	}
+	for _, tt := range tests {
+		t.Run(tt.name, func(t *testing.T) {
+			assert.Equal(t, tt.want, AsciiEqualFold(tt.s, tt.t))
+		})
+	}
+}
+
+func TestAsciiLower(t *testing.T) {
+	tests := []struct {
+		input byte
+		want  byte
+	}{
+		{'A', 'a'},
+		{'Z', 'z'},
+		{'a', 'a'},
+		{'z', 'z'},
+		{'0', '0'},
+		{' ', ' '},
+		{'@', '@'},
+	}
+	for _, tt := range tests {
+		assert.Equal(t, tt.want, asciiLower(tt.input))
+	}
+}
