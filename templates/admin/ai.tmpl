@@ -85,15 +85,15 @@
 				<div class="fields">
 					<div class="four wide field">
 						<label>{{ctx.Locale.Tr "admin.ai.preset_name"}}</label>
-						<input name="name" type="text" required placeholder="openclaw-default">
+						<input name="name" type="text" required placeholder="claude-code">
 					</div>
 					<div class="five wide field">
 						<label>{{ctx.Locale.Tr "admin.ai.preset_description"}}</label>
-						<input name="description" type="text" placeholder="OpenClaw AI coding agent">
+						<input name="description" type="text" placeholder="Claude Code AI coding agent">
 					</div>
 					<div class="five wide field">
 						<label>{{ctx.Locale.Tr "admin.ai.preset_image"}}</label>
-						<input name="image" type="text" required placeholder="openclaw:latest">
+						<input name="image" type="text" placeholder="ubuntu:latest (leave empty for ubuntu)">
 					</div>
 					<div class="two wide field">
 						<label>{{ctx.Locale.Tr "admin.ai.preset_container_port"}}</label>
@@ -102,7 +102,15 @@
 				</div>
 				<div class="field">
 					<label>{{ctx.Locale.Tr "admin.ai.preset_env_vars"}}</label>
-					<input name="env_vars" type="text" placeholder="KEY1=value1,KEY2=value2">
+					<textarea name="env_vars" rows="3" placeholder="ANTHROPIC_API_KEY=sk-ant-...&#10;ANTHROPIC_BASE_URL=https://api.anthropic.com&#10;ANTHROPIC_MODEL=claude-sonnet-4-20250514"></textarea>
+				</div>
+				<div class="field">
+					<label>{{ctx.Locale.Tr "admin.ai.preset_install_commands"}}</label>
+					<textarea name="install_commands" rows="4" placeholder="apt-get update && apt-get install -y curl git&#10;curl -fsSL https://claude.ai/install.sh | sh"></textarea>
+				</div>
+				<div class="field">
+					<label>{{ctx.Locale.Tr "admin.ai.preset_start_command"}}</label>
+					<input name="start_command" type="text" placeholder="claude">
 				</div>
 				<button class="ui primary button" type="submit">{{ctx.Locale.Tr "admin.ai.preset_add"}}</button>
 			</form>
