@@ -139,6 +139,7 @@ func newFuncMapWebPage() template.FuncMap {
 
 		"FilenameIsImage": filenameIsImage,
 		"TabSizeClass":    tabSizeClass,
+		"SanitizeHTML":    sanitizeHTML,
 	}
 }
 

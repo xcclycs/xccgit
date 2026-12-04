@@ -65,6 +65,7 @@ func Home(ctx *context.Context) {
 	homePage := setting.Config().Instance.HomePage.Value(ctx)
 	if homePage.ContentMessage != "" {
 		ctx.Data["HomePageContent"] = homePage.ContentMessage
+		ctx.Data["HomePageContentType"] = homePage.ContentType
 	}
 
 	ctx.HTML(http.StatusOK, tplHome)

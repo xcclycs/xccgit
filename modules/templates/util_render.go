@@ -190,6 +190,11 @@ func (ut *RenderUtils) MarkdownToHtml(input string) template.HTML { //nolint:rev
 	return output
 }
 
+// SanitizeHTML sanitizes raw HTML input and returns safe HTML, suitable for custom homepage content
+func (ut *RenderUtils) SanitizeHTML(input string) template.HTML {
+	return markup.Sanitize(input)
+}
+
 // RenderPackageMarkdown renders package page Markdown so relative links resolve against the
 // linked repository's default branch instead of the site root, falling back to plain rendering
 // when there is no linked repository. pkgTreePath optionally roots links in a subdirectory
